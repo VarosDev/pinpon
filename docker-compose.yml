@@ -72,6 +72,15 @@ services:
     depends_on:
       - postgres
 
+  g-front:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: qg-front
+    ports:
+      - "3000:80"       
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   pgadmin_data:
