@@ -1,26 +1,38 @@
 services:
+  postgres:
+    image: postgres:17
+    container_name: keycloak-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - keycloak-db:/var/lib/postgresql/data
+
   keycloak:
     image: quay.io/keycloak/keycloak:latest
-    restart: always
+    container_name: keycloak
+    restart: unless-stopped
+    depends_on:
+      - postgres
     environment:
-      KC_HOSTNAME: localhost
-      KC_HOSTNAME_PORT: 7080
-      KC_HOSTNAME_STRICT_BACKCHANNEL: "true"
-      KEYCLOAK_ADMIN: ${KEYCLOAK_USER}
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres
+      KC_DB_URL_PORT: 5432
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      # Admin Keycloak
+      KEYCLOAK_ADMIN: ${KEYCLOAK_USER}    
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_PASSWORD}
-      KC_HEALTH_ENABLED: "true"
-      KC_LOG_LEVEL: info
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:7080/health/ready"]
-      interval: 15s
-      timeout: 2s
-      retries: 15
-    command: ["start-dev", "--http-port", "7080", "--https-port", "7443"]
+
+      KC_HOSTNAME: localhost
+    command:
+      - start-dev
     ports:
-      - "7080:7080"
-      - "7443:7443"
-    networks:
-      - local_network
-networks:
-  local_network:
-    driver: bridge
+      - "8080:8080"
+
+volumes:
+  keycloak-db:
