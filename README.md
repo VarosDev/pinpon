@@ -4,6 +4,13 @@ Guide pratique pour configurer Git, travailler avec des branches et collaborer v
 
 ---
 
+## 1.1. Cloner un dépôt (SSH recommandé)
+
+### 🔐 Avec SSH (recommandé)
+```bash
+git clone git@gitlab.com:pinpon-group/pinpon.git
+```
+
 ## 1. Configuration SSH
 
 Si SSH n'est pas configuré sur votre machine :
