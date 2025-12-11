@@ -4,7 +4,7 @@ Guide pratique pour configurer Git, travailler avec des branches et collaborer v
 
 ---
 
-## 1.1. Cloner un dépôt (SSH recommandé)
+## 0. Cloner un dépôt (SSH recommandé)
 
 ### 🔐 Avec SSH (recommandé)
 ```bash
