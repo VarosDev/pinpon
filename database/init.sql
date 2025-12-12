@@ -152,11 +152,14 @@ CREATE INDEX idx_intervention_priorite ON Intervention(id_priorite);
 -- INSERTION DES DONNÉES
 -- ============================================
 
--- Casernes
+-- Casernes (nouvelles données)
 INSERT INTO Caserne (id_caserne, nom_caserne, adresse, ville, code_postal, latitude, longitude) VALUES
-('CAS001', 'Caserne Centre-Ville', '15 Rue des Pompiers', 'Lyon', '69001', 45.7640, 4.8357),
-('CAS002', 'Caserne Nord', '42 Avenue du Nord', 'Lyon', '69004', 45.7800, 4.8200),
-('CAS003', 'Caserne Est', '8 Boulevard de l''Est', 'Villeurbanne', '69100', 45.7676, 4.8799);
+('CAS001', 'Caserne Lyon-Confluence',      'Lyon 2ème',  'Lyon', '69002', 45.74653546, 4.82520728),
+('CAS002', 'Caserne Lyon-Corneille',       'Lyon 3ème',  'Lyon', '69003', 45.76271578, 4.84360066),
+('CAS003', 'Caserne Lyon-Croix-Rousse',    'Lyon 4ème',  'Lyon', '69004', 45.78403610, 4.82105278),
+('CAS004', 'Caserne Lyon-Duchère',         'Lyon 9ème',  'Lyon', '69009', 45.79056586, 4.79771621),
+('CAS005', 'Caserne Lyon-Gerland',         'Lyon 7ème',  'Lyon', '69007', 45.73182606, 4.82849911),
+('CAS006', 'Caserne Lyon-Rochat',          'Lyon 7ème',  'Lyon', '69007', 45.74992751, 4.84814662);
 
 -- Priorités
 INSERT INTO Priorite (id_priorite, niveau_urgence, couleur) VALUES
