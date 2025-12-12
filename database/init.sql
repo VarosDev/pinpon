@@ -167,6 +167,7 @@ INSERT INTO Priorite (id_priorite, niveau_urgence, couleur) VALUES
 
 -- Types d'incident
 INSERT INTO Type_incident (id_type_incident, nom_type, code_sinistre) VALUES
+
 ('TYP001', 'Incendie habitation', 'INC-HAB'),
 ('TYP002', 'Incendie véhicule', 'INC-VEH'),
 ('TYP003', 'Accident de la route', 'ACC-RTE'),
@@ -175,12 +176,35 @@ INSERT INTO Type_incident (id_type_incident, nom_type, code_sinistre) VALUES
 ('TYP006', 'Fuite de gaz', 'FUI-GAZ');
 
 -- Types d'engin
-INSERT INTO Type_engin (id_engin, nom) VALUES
-('ENG001', 'Fourgon Pompe Tonne (FPT)'),
-('ENG002', 'Véhicule de Secours et d''Assistance aux Victimes (VSAV)'),
-('ENG003', 'Échelle Pivotante Automatique (EPA)'),
-('ENG004', 'Camion Citerne Feux de Forêt (CCF)'),
-('ENG005', 'Véhicule de Liaison (VL)');
+INSERT INTO Type_engin (id_engin, nom, code, capacite, specialite, description) VALUES
+
+-- MÉDICAL
+('ENG001', 'Véhicule de Secours et d''Assistance aux Victimes', 'VSAV', 5, 'Médical',
+ 'Ambulance légère destinée aux interventions médicales et secours à personnes. Interventions médicales urgentes, accidents routiers, premiers secours, transport vers hôpital.'),
+
+('ENG002', 'Véhicule Rapide Médicalisé', 'VRM', 5, 'Médical',
+ 'Véhicule rapide de support pour interventions légères : ascenseur bloqué, animal agressif, assistance non vitale. Complément du VSAV pour interventions secondaires.'),
+
+-- INCENDIE
+('ENG003', 'Fourgon Pompe-Tonne', 'FPT', 8, 'Incendie',
+ 'Camion incendie principal équipé pour la lutte contre le feu et interventions structurelles. Extinctions incendies, sauvetage structurel, interventions eau/mousse.'),
+
+
+-- SPÉCIALISÉS
+('ENG004', 'Engin de Protection d''Atmosphère', 'EPA', 5, 'Gaz/Chimie',
+ 'Véhicule spécialisé pour interventions avec produits dangereux, fuites de gaz, matières toxiques. Atmosphères polluées CBRN, décontamination, détection de menaces.'),
+
+('ENG005', 'Véhicule de Secours et de Reconnaissance', 'VSR', 4, 'Reconnaissance',
+ '4x4 léger et polyvalent pour reconnaissances préalables et accès difficiles. Sauvetage en zone difficile (forêt, montagne), interventions terrain difficile.'),
+
+-- LÉGER
+('ENG006', 'Véhicule Léger', 'VL', 5, 'Léger',
+ 'Fourgonnette polyvalente pour interventions mineures et transport. Assistance personnes sans danger, ouverture porte, animal en difficulté, nid de guêpes.'),
+
+('ENG008', 'Camion-Citerne de Feu', 'CCF', 5, 'Gros débit',
+ 'Gros camion-citerne avec grande réserve d''eau pour la lutte incendie massive. Sinistres majeurs, incendies d''immeubles, fourniture d''eau aux autres FPT.'),
+
+
 
 -- Brigades (sans chef pour l'instant - référence circulaire)
 INSERT INTO Brigade (id_brigade, nom_equipe, chef_equipe, id_caserne) VALUES
