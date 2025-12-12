@@ -198,6 +198,10 @@ INSERT INTO Brigade (id_brigade, nom_equipe, chef_equipe, id_caserne) VALUES
 ('BRI002', 'Équipe Bravo', NULL, 'CAS001'),
 ('BRI003', 'Équipe Charlie', NULL, 'CAS002'),
 ('BRI004', 'Équipe Delta', NULL, 'CAS003');
+('BRI004', 'Équipe Belta', NULL, 'CAS004');
+('BRI004', 'Équipe Alta', NULL, 'CAS005');
+('BRI004', 'Équipe Vlta', NULL, 'CAS006');
+
 
 -- Utilisateurs (pompiers)
 INSERT INTO Users (id_users, matricule, nom, prenom, grade, id_brigade) VALUES
@@ -218,15 +222,62 @@ UPDATE Brigade SET chef_equipe = 'USR005' WHERE id_brigade = 'BRI002';
 UPDATE Brigade SET chef_equipe = 'USR007' WHERE id_brigade = 'BRI003';
 UPDATE Brigade SET chef_equipe = 'USR009' WHERE id_brigade = 'BRI004';
 
--- Véhicules
+-- Un véhicule par type dans chaque caserne
 INSERT INTO Vehicule (id_vehicule, immatriculation, type_engin, capacite, statut, km_compteur, id_caserne, id_brigade, latitude, longitude) VALUES
-('VEH001', 'AB-123-CD', 'ENG001', 6, 'Disponible', 45230, 'CAS001', 'BRI001', 45.7640, 4.8357),
-('VEH002', 'EF-456-GH', 'ENG002', 4, 'Disponible', 32100, 'CAS001', 'BRI001', 45.7640, 4.8357),
-('VEH003', 'IJ-789-KL', 'ENG003', 2, 'En maintenance', 67500, 'CAS001', 'BRI002', 45.7640, 4.8357),
-('VEH004', 'MN-012-OP', 'ENG001', 6, 'Disponible', 28900, 'CAS002', 'BRI003', 45.7800, 4.8200),
-('VEH005', 'QR-345-ST', 'ENG002', 4, 'En intervention', 51200, 'CAS002', 'BRI003', 45.7750, 4.8500),
-('VEH006', 'UV-678-WX', 'ENG004', 4, 'Disponible', 18700, 'CAS003', 'BRI004', 45.7676, 4.8799),
-('VEH007', 'YZ-901-AB', 'ENG005', 2, 'Disponible', 92300, 'CAS003', 'BRI004', 45.7676, 4.8799);
+-- CAS001
+('VEH001', 'VV-001-01', 'ENG001', 6, 'Disponible', 10000, 'CAS001', 'BRI001', 45.74653546, 4.82520728),
+('VEH002', 'VV-002-01', 'ENG002', 4, 'Disponible', 12000, 'CAS001', 'BRI001', 45.74653546, 4.82520728),
+('VEH003', 'VV-003-01', 'ENG003', 3, 'Disponible', 15000, 'CAS001', 'BRI002', 45.74653546, 4.82520728),
+('VEH004', 'VV-004-01', 'ENG004', 2, 'Disponible', 8000,  'CAS001', 'BRI002', 45.74653546, 4.82520728),
+('VEH005', 'VV-005-01', 'ENG005', 3, 'Disponible', 9000,  'CAS001', 'BRI001', 45.74653546, 4.82520728),
+('VEH006', 'VV-006-01', 'ENG006', 4, 'Disponible', 7000,  'CAS001', 'BRI002', 45.74653546, 4.82520728),
+('VEH007', 'VV-007-01', 'ENG007', 3, 'Disponible', 5000,  'CAS001', 'BRI001', 45.74653546, 4.82520728),
+
+-- CAS002
+('VEH008', 'VV-001-02', 'ENG001', 6, 'Disponible', 10300, 'CAS002', 'BRI003', 45.76271578, 4.84360066),
+('VEH009', 'VV-002-02', 'ENG002', 4, 'Disponible', 9000,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
+('VEH010', 'VV-003-02', 'ENG003', 3, 'Disponible', 14000, 'CAS002', 'BRI003', 45.76271578, 4.84360066),
+('VEH011', 'VV-004-02', 'ENG004', 2, 'Disponible', 6000,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
+('VEH012', 'VV-005-02', 'ENG005', 3, 'Disponible', 11000, 'CAS002', 'BRI003', 45.76271578, 4.84360066),
+('VEH013', 'VV-006-02', 'ENG006', 4, 'Disponible', 5000,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
+('VEH014', 'VV-007-02', 'ENG007', 3, 'Disponible', 4500,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
+
+-- CAS003
+('VEH015', 'VV-001-03', 'ENG001', 6, 'Disponible', 8700,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
+('VEH016', 'VV-002-03', 'ENG002', 4, 'Disponible', 9200,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
+('VEH017', 'VV-003-03', 'ENG003', 3, 'Disponible', 10200, 'CAS003', 'BRI004', 45.78403610, 4.82105278),
+('VEH018', 'VV-004-03', 'ENG004', 2, 'Disponible', 6500,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
+('VEH019', 'VV-005-03', 'ENG005', 3, 'Disponible', 7300,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
+('VEH020', 'VV-006-03', 'ENG006', 4, 'Disponible', 5400,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
+('VEH021', 'VV-007-03', 'ENG007', 3, 'Disponible', 4800,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
+
+-- CAS004
+('VEH022', 'VV-001-04', 'ENG001', 6, 'Disponible', 11000, 'CAS004', 'BRI004', 45.79056586, 4.79771621),
+('VEH023', 'VV-002-04', 'ENG002', 4, 'Disponible', 7400,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
+('VEH024', 'VV-003-04', 'ENG003', 3, 'Disponible', 9900,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
+('VEH025', 'VV-004-04', 'ENG004', 2, 'Disponible', 4100,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
+('VEH026', 'VV-005-04', 'ENG005', 3, 'Disponible', 8200,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
+('VEH027', 'VV-006-04', 'ENG006', 4, 'Disponible', 5900,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
+('VEH028', 'VV-007-04', 'ENG007', 3, 'Disponible', 5100,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
+
+-- CAS005
+('VEH029', 'VV-001-05', 'ENG001', 6, 'Disponible', 10500, 'CAS005', 'BRI004', 45.73182606, 4.82849911),
+('VEH030', 'VV-002-05', 'ENG002', 4, 'Disponible', 8700,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
+('VEH031', 'VV-003-05', 'ENG003', 3, 'Disponible', 11100, 'CAS005', 'BRI004', 45.73182606, 4.82849911),
+('VEH032', 'VV-004-05', 'ENG004', 2, 'Disponible', 6200,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
+('VEH033', 'VV-005-05', 'ENG005', 3, 'Disponible', 7100,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
+('VEH034', 'VV-006-05', 'ENG006', 4, 'Disponible', 4900,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
+('VEH035', 'VV-007-05', 'ENG007', 3, 'Disponible', 4600,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
+
+-- CAS006
+('VEH036', 'VV-001-06', 'ENG001', 6, 'Disponible', 9500,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
+('VEH037', 'VV-002-06', 'ENG002', 4, 'Disponible', 8400,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
+('VEH038', 'VV-003-06', 'ENG003', 3, 'Disponible', 10000, 'CAS006', 'BRI004', 45.74992751, 4.84814662),
+('VEH039', 'VV-004-06', 'ENG004', 2, 'Disponible', 5100,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
+('VEH040', 'VV-005-06', 'ENG005', 3, 'Disponible', 7200,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
+('VEH041', 'VV-006-06', 'ENG006', 4, 'Disponible', 5500,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
+('VEH042', 'VV-007-06', 'ENG007', 3, 'Disponible', 4800,  'CAS006', 'BRI004', 45.74992751, 4.84814662);
+
 
 -- Incidents
 INSERT INTO Incident (id_incident, description, adresse_sinistre, heure_appel, id_type_incident, statut, latitude, longitude) VALUES
