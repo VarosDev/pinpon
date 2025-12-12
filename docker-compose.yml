@@ -81,7 +81,7 @@ services:
       - "3000:80"       
     restart: unless-stopped
 
-  similateur:
+  simulateur:
     build:
       context: ./simulateur
       dockerfile: Dockerfile
