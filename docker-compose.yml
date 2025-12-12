@@ -102,7 +102,6 @@ services:
       - BACKEND_API_URL=http://loalhost:8000
     restart: always
 
-
 volumes:
   postgres_data:
   pgadmin_data:
