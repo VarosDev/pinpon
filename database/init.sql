@@ -160,10 +160,11 @@ INSERT INTO Caserne (id_caserne, nom_caserne, adresse, ville, code_postal, latit
 
 -- Priorités
 INSERT INTO Priorite (id_priorite, niveau_urgence, couleur) VALUES
-('PRI001', 'Critique', 'rouge'),
-('PRI002', 'Urgent', 'orange'),
-('PRI003', 'Normal', 'jaune'),
-('PRI004', 'Faible', 'vert');
+('PRI000', 'Critique', 'rouge'),
+('PRI001', 'Urgent', 'orange'),
+('PRI002', 'Normal', 'jaune'),
+('PRI003', 'Faible', 'vert');
+('PRI009', 'Test', 'gris');
 
 -- Types d'incident
 INSERT INTO Type_incident (id_type_incident, nom_type, code_sinistre) VALUES
