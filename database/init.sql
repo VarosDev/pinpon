@@ -100,7 +100,7 @@ CREATE TABLE Vehicule (
 );
 
 CREATE TABLE Intervention (
-    id_intervention VARCHAR(50) PRIMARY KEY,
+    id_intervention INT PRIMARY KEY,
     rapport_chef TEXT,
     description TEXT,
     heure_debut TIMESTAMP,
@@ -235,11 +235,11 @@ INSERT INTO Incident (id_incident, description, adresse_sinistre, heure_appel, i
 
 -- Interventions
 INSERT INTO Intervention (id_intervention, rapport_chef, description, heure_debut, heure_fin, statut, id_incident, id_priorite) VALUES
-('INT001', 'Feu maîtrisé en 45 minutes. Aucune victime.', 'Intervention incendie appartement', '2024-01-15 14:35:00', '2024-01-15 15:45:00', 'Terminé', 'INC001', 'PRI001'),
-('INT002', 'Deux personnes désincarcérées et évacuées vers hôpital.', 'Désincarcération accident route', '2024-01-15 16:50:00', '2024-01-15 18:30:00', 'Terminé', 'INC002', 'PRI001'),
-('INT003', 'Personne prise en charge, bilan effectué, transport hôpital.', 'Secours personne âgée', '2024-01-16 09:20:00', '2024-01-16 10:00:00', 'Terminé', 'INC003', 'PRI002'),
-('INT004', NULL, 'Extinction feu véhicule', '2024-01-16 11:35:00', NULL, 'En cours', 'INC004', 'PRI002'),
-('INT005', NULL, 'Vérification fuite gaz', NULL, NULL, 'En attente', 'INC005', 'PRI003');
+(1, 'Feu maîtrisé en 45 minutes. Aucune victime.', 'Intervention incendie appartement', '2024-01-15 14:35:00', '2024-01-15 15:45:00', 'Terminé', 'INC001', 'PRI001'),
+(2, 'Deux personnes désincarcérées et évacuées vers hôpital.', 'Désincarcération accident route', '2024-01-15 16:50:00', '2024-01-15 18:30:00', 'Terminé', 'INC002', 'PRI001'),
+(3, 'Personne prise en charge, bilan effectué, transport hôpital.', 'Secours personne âgée', '2024-01-16 09:20:00', '2024-01-16 10:00:00', 'Terminé', 'INC003', 'PRI002'),
+(4, NULL, 'Extinction feu véhicule', '2024-01-16 11:35:00', NULL, 'En cours', 'INC004', 'PRI002'),
+(5, NULL, 'Vérification fuite gaz', NULL, NULL, 'En attente', 'INC005', 'PRI003');
 
 -- Liaison Véhicule-Intervention
 INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES
