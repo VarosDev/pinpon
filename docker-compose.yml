@@ -88,7 +88,7 @@ services:
       dockerfile: Dockerfile
     container_name: simulateur
     environment:
-      - BACKEND_API_URL=http://loalhost:8000
+      - BACKEND_API_URL=http://localhost:8000
     restart: always
 
 
@@ -100,7 +100,7 @@ services:
     depends_on:
       - postgres
     environment:
-      - BACKEND_API_URL=http://loalhost:8000
+      - BACKEND_API_URL=http://localhost:8000
     restart: always
 
   fastapi:
