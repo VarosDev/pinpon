@@ -167,12 +167,14 @@ INSERT INTO Priorite (id_priorite, niveau_urgence, couleur) VALUES
 
 -- Types d'incident
 INSERT INTO Type_incident (id_type_incident, nom_type, code_sinistre) VALUES
-('TYP001', 'Incendie habitation', 'INC-HAB'),
-('TYP002', 'Incendie véhicule', 'INC-VEH'),
-('TYP003', 'Accident de la route', 'ACC-RTE'),
-('TYP004', 'Secours à personne', 'SEC-PER'),
-('TYP005', 'Inondation', 'INO-001'),
-('TYP006', 'Fuite de gaz', 'FUI-GAZ');
+('TYP001', 'Secours à personnes', 'SAP'),
+('TYP002', 'Accident', 'AVP'),
+('TYP003', 'Incendies', 'INC'),
+('TYP004', 'Risques technologiques / matières dangereuses', 'TECH'),
+('TYP005', 'Sauvetages / assistance', 'SAUV'),
+('TYP006', 'Infrastructures', 'INFRA'),
+('TYP007', 'Environnement / météo', 'ENV'),
+('TYP008', 'Tests & fausses alerte', 'TEST'),
 
 -- Types d'engin
 INSERT INTO Type_engin (id_engin, nom) VALUES
