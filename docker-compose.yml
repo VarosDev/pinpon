@@ -81,6 +81,15 @@ services:
       - "3000:80"       
     restart: unless-stopped
 
+  similateur:
+    build:
+      context: ./simulateur
+      dockerfile: Dockerfile
+    container_name: simulateur
+    environment:
+      - BACKEND_API_URL=http://loalhost:8000
+    restart: always
+
 volumes:
   postgres_data:
   pgadmin_data:
