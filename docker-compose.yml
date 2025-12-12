@@ -48,7 +48,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./sql_init:/docker-entrypoint-initdb.d
+      - ./database:/docker-entrypoint-initdb.d
     networks:
       - sdmis-network
 
@@ -66,6 +66,7 @@ services:
       - "5050:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+      - ./database/servers.json:/pgadmin4/servers.json
     user: root
     networks:
       - sdmis-network
@@ -78,8 +79,17 @@ services:
       dockerfile: Dockerfile
     container_name: qg-front
     ports:
-      - "3000:80"       
+      - "3000:80"
     restart: unless-stopped
+
+  simulateur:
+    build:
+      context: ./simulateur
+      dockerfile: Dockerfile
+    container_name: simulateur
+    environment:
+      - BACKEND_API_URL=http://loalhost:8000
+    restart: always
 
   fastapi:
     build:
@@ -92,15 +102,6 @@ services:
     volumes:
       - ./FastAPI:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-
-  similateur:
-    build:
-      context: ./simulateur
-      dockerfile: Dockerfile
-    container_name: simulateur
-    environment:
-      - BACKEND_API_URL=http://loalhost:8000
-    restart: always
 
 volumes:
   postgres_data:
