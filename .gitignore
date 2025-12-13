@@ -1,2 +1,6 @@
 .env
 database/servers.json
+
+# Python
+__pycache__/
+*.pyc
