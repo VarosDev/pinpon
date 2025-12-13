@@ -1,0 +1,67 @@
+stages:
+  - build-check
+  - package
+
+# --- STAGE: BUILD-CHECK ---
+# Vérifie que le code compile et que les dépendances s'installent bien
+
+frontend-build-check:
+  stage: build-check
+  image: node:20-alpine
+  script:
+    - cd app
+    - npm ci
+    - npm run build
+  # Cache npm pour accélérer les builds suivants
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-npm
+    paths:
+      - app/node_modules/
+
+backend-build-check:
+  stage: build-check
+  image: python:3.12-slim
+  script:
+    - cd FastAPI
+    - pip install --no-cache-dir -r requirements.txt
+    # On pourrait ajouter ici des tests ou du linting
+    # - pip install pytest pylint
+    # - pylint app/
+
+simulator-build-check:
+  stage: build-check
+  image: eclipse-temurin:21-jdk
+  script:
+    - cd simulateur
+    - mkdir -p out
+    # Compilation basée sur la commande du Dockerfile
+    - javac -d out -sourcepath src src/Main.java
+
+decision-engine-build-check:
+  stage: build-check
+  image: eclipse-temurin:21-jdk
+  script:
+    - cd decision-engine
+    # Compilation simple du fichier unique
+    - javac DecisionEngine.java
+
+# --- STAGE: PACKAGE ---
+# Vérifie que les images Docker se construisent correctement
+# Dans un projet réel, on ajouterait une étape 'release' pour pousser vers un registre (GitLab Registry, DockerHub...)
+
+docker-build:
+  stage: package
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  variables:
+    # Requis pour docker:dind
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - docker info
+  script:
+    # Construction des 4 images
+    - docker build -t pinpon-front ./app
+    - docker build -t pinpon-fastapi ./FastAPI
+    - docker build -t pinpon-simulateur ./simulateur
+    - docker build -t pinpon-decision-engine ./decision-engine
