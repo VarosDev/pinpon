@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 class CaserneSchema(BaseModel):
-    id_caserne: str
+    id_caserne: int
     nom_caserne: str | None = None
     adresse: str | None = None
     ville: str | None = None

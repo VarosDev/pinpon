@@ -1,10 +1,10 @@
-from sqlalchemy import Column, String, Float
+from sqlalchemy import Column, String, Float, Integer
 from app.database import Base
 
 class Caserne(Base):
     __tablename__ = "caserne"
 
-    id_caserne = Column(String(50), primary_key=True, index=True)
+    id_caserne = Column(Integer, primary_key=True, index=True)
     nom_caserne = Column(String(100))
     adresse = Column(String(255))
     ville = Column(String(100))

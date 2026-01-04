@@ -72,12 +72,18 @@ services:
       context: ./FastAPI
       dockerfile: Dockerfile
     container_name: pinpon_fastapi
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_HOST=postgres
     restart: always
     ports:
       - "8000:8000"
     volumes:
       - ./FastAPI:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - sdmis-network
 
 volumes:
   postgres_data:
