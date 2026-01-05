@@ -110,7 +110,6 @@ volumes:
   keycloak-db:
   rabbitmq_data:
 
-
 networks:
   sdmis-network:
   broker-api-java-network:
