@@ -1,5 +1,6 @@
 -- ============================================
 -- SCHEMA BASE DE DONNÉES - GESTION POMPIERS
+-- Version corrigée avec INT AUTO_INCREMENT
 -- ============================================
 
 -- Suppression des tables existantes (ordre inverse des dépendances)
@@ -19,7 +20,7 @@ DROP TABLE IF EXISTS Priorite;
 -- ============================================
 
 CREATE TABLE Caserne (
-    id_caserne VARCHAR(50) PRIMARY KEY,
+    id_caserne SERIAL PRIMARY KEY,
     nom_caserne VARCHAR(100),
     adresse VARCHAR(255),
     ville VARCHAR(100),
@@ -29,19 +30,19 @@ CREATE TABLE Caserne (
 );
 
 CREATE TABLE Priorite (
-    id_priorite VARCHAR(50) PRIMARY KEY,
+    id_priorite SERIAL PRIMARY KEY,
     niveau_urgence VARCHAR(50),
     couleur VARCHAR(20)
 );
 
 CREATE TABLE Type_incident (
-    id_type_incident VARCHAR(50) PRIMARY KEY,
+    id_type_incident SERIAL PRIMARY KEY,
     nom_type VARCHAR(100),
     code_sinistre VARCHAR(20)
 );
 
 CREATE TABLE Type_engin (
-    id_engin VARCHAR(50) PRIMARY KEY,
+    id_engin SERIAL PRIMARY KEY,
     nom VARCHAR(100)
 );
 
@@ -50,20 +51,20 @@ CREATE TABLE Type_engin (
 -- ============================================
 
 CREATE TABLE Brigade (
-    id_brigade VARCHAR(50) PRIMARY KEY,
+    id_brigade SERIAL PRIMARY KEY,
     nom_equipe VARCHAR(100),
-    chef_equipe VARCHAR(50),
-    id_caserne VARCHAR(50),
+    chef_equipe INT NULL,
+    id_caserne INT,
     FOREIGN KEY (id_caserne) REFERENCES Caserne(id_caserne)
 );
 
 CREATE TABLE Incident (
-    id_incident VARCHAR(50) PRIMARY KEY,
+    id_incident SERIAL PRIMARY KEY,
     description TEXT,
     adresse_sinistre VARCHAR(255),
     heure_appel TIMESTAMP,
-    id_type_incident VARCHAR(50),
-    statut TEXT,
+    id_type_incident INT,
+    statut VARCHAR(50),
     latitude FLOAT,
     longitude FLOAT,
     FOREIGN KEY (id_type_incident) REFERENCES Type_incident(id_type_incident)
@@ -74,40 +75,40 @@ CREATE TABLE Incident (
 -- ============================================
 
 CREATE TABLE Users (
-    id_users VARCHAR(50) PRIMARY KEY,
+    id_users SERIAL PRIMARY KEY,
     matricule VARCHAR(50),
     nom VARCHAR(100),
     prenom VARCHAR(100),
     grade VARCHAR(50),
-    id_brigade VARCHAR(50),
+    id_brigade INT,
     FOREIGN KEY (id_brigade) REFERENCES Brigade(id_brigade)
 );
 
 CREATE TABLE Vehicule (
-    id_vehicule VARCHAR(50) PRIMARY KEY,
+    id_vehicule SERIAL PRIMARY KEY,
     immatriculation VARCHAR(20),
-    type_engin VARCHAR(50),
+    id_type_engin INT,
     capacite INT,
-    statut TEXT,
+    statut VARCHAR(50),
     km_compteur INT,
-    id_caserne VARCHAR(50),
-    id_brigade VARCHAR(50),
+    id_caserne INT,
+    id_brigade INT,
     latitude FLOAT,
     longitude FLOAT,
     FOREIGN KEY (id_caserne) REFERENCES Caserne(id_caserne),
     FOREIGN KEY (id_brigade) REFERENCES Brigade(id_brigade),
-    FOREIGN KEY (type_engin) REFERENCES Type_engin(id_engin)
+    FOREIGN KEY (id_type_engin) REFERENCES Type_engin(id_engin)
 );
 
 CREATE TABLE Intervention (
-    id_intervention INT PRIMARY KEY,
+    id_intervention SERIAL PRIMARY KEY,
     rapport_chef TEXT,
     description TEXT,
     heure_debut TIMESTAMP,
     heure_fin TIMESTAMP,
-    statut TEXT,
-    id_incident VARCHAR(50),
-    id_priorite VARCHAR(50),
+    statut VARCHAR(50),
+    id_incident INT,
+    id_priorite INT,
     FOREIGN KEY (id_incident) REFERENCES Incident(id_incident),
     FOREIGN KEY (id_priorite) REFERENCES Priorite(id_priorite)
 );
@@ -117,8 +118,8 @@ CREATE TABLE Intervention (
 -- ============================================
 
 CREATE TABLE Vehicule_Intervention (
-    id_vehicule VARCHAR(50),
-    id_intervention VARCHAR(50),
+    id_vehicule INT,
+    id_intervention INT,
     PRIMARY KEY (id_vehicule, id_intervention),
     FOREIGN KEY (id_vehicule) REFERENCES Vehicule(id_vehicule),
     FOREIGN KEY (id_intervention) REFERENCES Intervention(id_intervention)
@@ -144,168 +145,160 @@ CREATE INDEX idx_intervention_incident ON Intervention(id_incident);
 CREATE INDEX idx_intervention_priorite ON Intervention(id_priorite);
 
 -- ============================================
--- SCRIPT DE TEST - DONNÉES D'EXEMPLE
--- Base de données Gestion Pompiers
--- ============================================
-
--- ============================================
 -- INSERTION DES DONNÉES
 -- ============================================
 
--- Casernes (nouvelles données)
-INSERT INTO Caserne (id_caserne, nom_caserne, adresse, ville, code_postal, latitude, longitude) VALUES
-('CAS001', 'Caserne Lyon-Confluence',      'Lyon 2ème',  'Lyon', '69002', 45.74653546, 4.82520728),
-('CAS002', 'Caserne Lyon-Corneille',       'Lyon 3ème',  'Lyon', '69003', 45.76271578, 4.84360066),
-('CAS003', 'Caserne Lyon-Croix-Rousse',    'Lyon 4ème',  'Lyon', '69004', 45.78403610, 4.82105278),
-('CAS004', 'Caserne Lyon-Duchère',         'Lyon 9ème',  'Lyon', '69009', 45.79056586, 4.79771621),
-('CAS005', 'Caserne Lyon-Gerland',         'Lyon 7ème',  'Lyon', '69007', 45.73182606, 4.82849911),
-('CAS006', 'Caserne Lyon-Rochat',          'Lyon 7ème',  'Lyon', '69007', 45.74992751, 4.84814662);
+-- Casernes
+INSERT INTO Caserne (nom_caserne, adresse, ville, code_postal, latitude, longitude) VALUES
+('Caserne Lyon-Confluence', 'Lyon 2ème', 'Lyon', '69002', 45.74653546, 4.82520728),
+('Caserne Lyon-Corneille', 'Lyon 3ème', 'Lyon', '69003', 45.76271578, 4.84360066),
+('Caserne Lyon-Croix-Rousse', 'Lyon 4ème', 'Lyon', '69004', 45.78403610, 4.82105278),
+('Caserne Lyon-Duchère', 'Lyon 9ème', 'Lyon', '69009', 45.79056586, 4.79771621),
+('Caserne Lyon-Gerland', 'Lyon 7ème', 'Lyon', '69007', 45.73182606, 4.82849911),
+('Caserne Lyon-Rochat', 'Lyon 7ème', 'Lyon', '69007', 45.74992751, 4.84814662);
 
 -- Priorités
-INSERT INTO Priorite (id_priorite, niveau_urgence, couleur) VALUES
-('PRI000', 'Critique', 'rouge'),
-('PRI001', 'Urgent', 'orange'),
-('PRI002', 'Normal', 'jaune'),
-('PRI003', 'Faible', 'vert');
-('PRI009', 'Test', 'gris');
+INSERT INTO Priorite (niveau_urgence, couleur) VALUES
+('Critique', 'rouge'),
+('Urgent', 'orange'),
+('Normal', 'jaune'),
+('Faible', 'vert'),
+('Test', 'gris');
 
 -- Types d'incident
-INSERT INTO Type_incident (id_type_incident, nom_type, code_sinistre) VALUES
-('TYP001', 'Secours à personnes', 'SAP'),
-('TYP002', 'Accident', 'AVP'),
-('TYP003', 'Incendies', 'INC'),
-('TYP004', 'Risques technologiques / matières dangereuses', 'TECH'),
-('TYP005', 'Sauvetages / assistance', 'SAUV'),
-('TYP006', 'Infrastructures', 'INFRA'),
-('TYP007', 'Environnement / météo', 'ENV'),
-('TYP008', 'Tests & fausses alerte', 'TEST'),
+INSERT INTO Type_incident (nom_type, code_sinistre) VALUES
+('Secours à personnes', 'SAP'),
+('Accident', 'AVP'),
+('Incendies', 'INC'),
+('Risques technologiques / matières dangereuses', 'TECH'),
+('Sauvetages / assistance', 'SAUV'),
+('Infrastructures', 'INFRA'),
+('Environnement / météo', 'ENV'),
+('Tests & fausses alerte', 'TEST');
 
 -- Types d'engin
-INSERT INTO Type_engin (id_engin, nom) VALUES
-('ENG001', 'Véhicule de Secours et d''Assistance aux Victimes (VSAV)'),
-('ENG002', 'Véhicule Rapide Médicalisé (VRM)'),
-('ENG003', 'Fourgon Pompe-Tonne (FPT)'),
-('ENG004', 'Engin de Protection d''Atmosphère (EPA)'),
-('ENG005', 'Véhicule de Secours et de Reconnaissance (VSR)');
-('ENG006', 'Véhicule Léger (VL)');
-('ENG007', 'Camion-Citerne de Feu (CCF)');
-
-
+INSERT INTO Type_engin (nom) VALUES
+('Véhicule de Secours et d''Assistance aux Victimes (VSAV)'),
+('Véhicule Rapide Médicalisé (VRM)'),
+('Fourgon Pompe-Tonne (FPT)'),
+('Engin de Protection d''Atmosphère (EPA)'),
+('Véhicule de Secours et de Reconnaissance (VSR)'),
+('Véhicule Léger (VL)'),
+('Camion-Citerne de Feu (CCF)');
 
 -- Brigades (sans chef pour l'instant - référence circulaire)
-INSERT INTO Brigade (id_brigade, nom_equipe, chef_equipe, id_caserne) VALUES
-('BRI001', 'Équipe Alpha', NULL, 'CAS001'),
-('BRI002', 'Équipe Bravo', NULL, 'CAS001'),
-('BRI003', 'Équipe Charlie', NULL, 'CAS002'),
-('BRI004', 'Équipe Delta', NULL, 'CAS003');
-('BRI004', 'Équipe Belta', NULL, 'CAS004');
-('BRI004', 'Équipe Alta', NULL, 'CAS005');
-('BRI004', 'Équipe Vlta', NULL, 'CAS006');
-
+INSERT INTO Brigade (nom_equipe, chef_equipe, id_caserne) VALUES
+('Équipe Alpha', NULL, 1),
+('Équipe Bravo', NULL, 1),
+('Équipe Charlie', NULL, 2),
+('Équipe Delta', NULL, 3),
+('Équipe Belta', NULL, 4),
+('Équipe Alta', NULL, 5),
+('Équipe Vlta', NULL, 6);
 
 -- Utilisateurs (pompiers)
-INSERT INTO Users (id_users, matricule, nom, prenom, grade, id_brigade) VALUES
-('USR001', 'MAT-2024-001', 'Dupont', 'Jean', 'Capitaine', 'BRI001'),
-('USR002', 'MAT-2024-002', 'Martin', 'Sophie', 'Lieutenant', 'BRI001'),
-('USR003', 'MAT-2024-003', 'Bernard', 'Pierre', 'Sergent', 'BRI001'),
-('USR004', 'MAT-2024-004', 'Petit', 'Marie', 'Caporal', 'BRI001'),
-('USR005', 'MAT-2024-005', 'Dubois', 'Luc', 'Capitaine', 'BRI002'),
-('USR006', 'MAT-2024-006', 'Moreau', 'Claire', 'Lieutenant', 'BRI002'),
-('USR007', 'MAT-2024-007', 'Laurent', 'Thomas', 'Capitaine', 'BRI003'),
-('USR008', 'MAT-2024-008', 'Simon', 'Emma', 'Sergent', 'BRI003'),
-('USR009', 'MAT-2024-009', 'Michel', 'Paul', 'Capitaine', 'BRI004'),
-('USR010', 'MAT-2024-010', 'Garcia', 'Laura', 'Lieutenant', 'BRI004');
+INSERT INTO Users (matricule, nom, prenom, grade, id_brigade) VALUES
+('MAT-2024-001', 'Dupont', 'Jean', 'Capitaine', 1),
+('MAT-2024-002', 'Martin', 'Sophie', 'Lieutenant', 1),
+('MAT-2024-003', 'Bernard', 'Pierre', 'Sergent', 1),
+('MAT-2024-004', 'Petit', 'Marie', 'Caporal', 1),
+('MAT-2024-005', 'Dubois', 'Luc', 'Capitaine', 2),
+('MAT-2024-006', 'Moreau', 'Claire', 'Lieutenant', 2),
+('MAT-2024-007', 'Laurent', 'Thomas', 'Capitaine', 3),
+('MAT-2024-008', 'Simon', 'Emma', 'Sergent', 3),
+('MAT-2024-009', 'Michel', 'Paul', 'Capitaine', 4),
+('MAT-2024-010', 'Garcia', 'Laura', 'Lieutenant', 4),
+('MAT-2024-011', 'Roux', 'Marc', 'Capitaine', 5),
+('MAT-2024-012', 'Blanc', 'Julie', 'Capitaine', 6),
+('MAT-2024-013', 'Noir', 'Antoine', 'Capitaine', 7);
 
 -- Mise à jour des chefs d'équipe
-UPDATE Brigade SET chef_equipe = 'USR001' WHERE id_brigade = 'BRI001';
-UPDATE Brigade SET chef_equipe = 'USR005' WHERE id_brigade = 'BRI002';
-UPDATE Brigade SET chef_equipe = 'USR007' WHERE id_brigade = 'BRI003';
-UPDATE Brigade SET chef_equipe = 'USR009' WHERE id_brigade = 'BRI004';
+UPDATE Brigade SET chef_equipe = 1 WHERE id_brigade = 1;
+UPDATE Brigade SET chef_equipe = 5 WHERE id_brigade = 2;
+UPDATE Brigade SET chef_equipe = 7 WHERE id_brigade = 3;
+UPDATE Brigade SET chef_equipe = 9 WHERE id_brigade = 4;
+UPDATE Brigade SET chef_equipe = 11 WHERE id_brigade = 5;
+UPDATE Brigade SET chef_equipe = 12 WHERE id_brigade = 6;
+UPDATE Brigade SET chef_equipe = 13 WHERE id_brigade = 7;
 
--- Un véhicule par type dans chaque caserne
-INSERT INTO Vehicule (id_vehicule, immatriculation, type_engin, capacite, statut, km_compteur, id_caserne, id_brigade, latitude, longitude) VALUES
--- CAS001
-('VEH001', 'VV-001-01', 'ENG001', 6, 'Disponible', 10000, 'CAS001', 'BRI001', 45.74653546, 4.82520728),
-('VEH002', 'VV-002-01', 'ENG002', 4, 'Disponible', 12000, 'CAS001', 'BRI001', 45.74653546, 4.82520728),
-('VEH003', 'VV-003-01', 'ENG003', 3, 'Disponible', 15000, 'CAS001', 'BRI002', 45.74653546, 4.82520728),
-('VEH004', 'VV-004-01', 'ENG004', 2, 'Disponible', 8000,  'CAS001', 'BRI002', 45.74653546, 4.82520728),
-('VEH005', 'VV-005-01', 'ENG005', 3, 'Disponible', 9000,  'CAS001', 'BRI001', 45.74653546, 4.82520728),
-('VEH006', 'VV-006-01', 'ENG006', 4, 'Disponible', 7000,  'CAS001', 'BRI002', 45.74653546, 4.82520728),
-('VEH007', 'VV-007-01', 'ENG007', 3, 'Disponible', 5000,  'CAS001', 'BRI001', 45.74653546, 4.82520728),
-
--- CAS002
-('VEH008', 'VV-001-02', 'ENG001', 6, 'Disponible', 10300, 'CAS002', 'BRI003', 45.76271578, 4.84360066),
-('VEH009', 'VV-002-02', 'ENG002', 4, 'Disponible', 9000,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
-('VEH010', 'VV-003-02', 'ENG003', 3, 'Disponible', 14000, 'CAS002', 'BRI003', 45.76271578, 4.84360066),
-('VEH011', 'VV-004-02', 'ENG004', 2, 'Disponible', 6000,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
-('VEH012', 'VV-005-02', 'ENG005', 3, 'Disponible', 11000, 'CAS002', 'BRI003', 45.76271578, 4.84360066),
-('VEH013', 'VV-006-02', 'ENG006', 4, 'Disponible', 5000,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
-('VEH014', 'VV-007-02', 'ENG007', 3, 'Disponible', 4500,  'CAS002', 'BRI003', 45.76271578, 4.84360066),
-
--- CAS003
-('VEH015', 'VV-001-03', 'ENG001', 6, 'Disponible', 8700,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
-('VEH016', 'VV-002-03', 'ENG002', 4, 'Disponible', 9200,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
-('VEH017', 'VV-003-03', 'ENG003', 3, 'Disponible', 10200, 'CAS003', 'BRI004', 45.78403610, 4.82105278),
-('VEH018', 'VV-004-03', 'ENG004', 2, 'Disponible', 6500,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
-('VEH019', 'VV-005-03', 'ENG005', 3, 'Disponible', 7300,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
-('VEH020', 'VV-006-03', 'ENG006', 4, 'Disponible', 5400,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
-('VEH021', 'VV-007-03', 'ENG007', 3, 'Disponible', 4800,  'CAS003', 'BRI004', 45.78403610, 4.82105278),
-
--- CAS004
-('VEH022', 'VV-001-04', 'ENG001', 6, 'Disponible', 11000, 'CAS004', 'BRI004', 45.79056586, 4.79771621),
-('VEH023', 'VV-002-04', 'ENG002', 4, 'Disponible', 7400,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
-('VEH024', 'VV-003-04', 'ENG003', 3, 'Disponible', 9900,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
-('VEH025', 'VV-004-04', 'ENG004', 2, 'Disponible', 4100,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
-('VEH026', 'VV-005-04', 'ENG005', 3, 'Disponible', 8200,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
-('VEH027', 'VV-006-04', 'ENG006', 4, 'Disponible', 5900,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
-('VEH028', 'VV-007-04', 'ENG007', 3, 'Disponible', 5100,  'CAS004', 'BRI004', 45.79056586, 4.79771621),
-
--- CAS005
-('VEH029', 'VV-001-05', 'ENG001', 6, 'Disponible', 10500, 'CAS005', 'BRI004', 45.73182606, 4.82849911),
-('VEH030', 'VV-002-05', 'ENG002', 4, 'Disponible', 8700,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
-('VEH031', 'VV-003-05', 'ENG003', 3, 'Disponible', 11100, 'CAS005', 'BRI004', 45.73182606, 4.82849911),
-('VEH032', 'VV-004-05', 'ENG004', 2, 'Disponible', 6200,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
-('VEH033', 'VV-005-05', 'ENG005', 3, 'Disponible', 7100,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
-('VEH034', 'VV-006-05', 'ENG006', 4, 'Disponible', 4900,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
-('VEH035', 'VV-007-05', 'ENG007', 3, 'Disponible', 4600,  'CAS005', 'BRI004', 45.73182606, 4.82849911),
-
--- CAS006
-('VEH036', 'VV-001-06', 'ENG001', 6, 'Disponible', 9500,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
-('VEH037', 'VV-002-06', 'ENG002', 4, 'Disponible', 8400,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
-('VEH038', 'VV-003-06', 'ENG003', 3, 'Disponible', 10000, 'CAS006', 'BRI004', 45.74992751, 4.84814662),
-('VEH039', 'VV-004-06', 'ENG004', 2, 'Disponible', 5100,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
-('VEH040', 'VV-005-06', 'ENG005', 3, 'Disponible', 7200,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
-('VEH041', 'VV-006-06', 'ENG006', 4, 'Disponible', 5500,  'CAS006', 'BRI004', 45.74992751, 4.84814662),
-('VEH042', 'VV-007-06', 'ENG007', 3, 'Disponible', 4800,  'CAS006', 'BRI004', 45.74992751, 4.84814662);
-
+-- Véhicules (un par type dans chaque caserne)
+INSERT INTO Vehicule (immatriculation, id_type_engin, capacite, statut, km_compteur, id_caserne, id_brigade, latitude, longitude) VALUES
+-- CAS001 (id=1)
+('VV-001-01', 1, 6, 'Disponible', 10000, 1, 1, 45.74653546, 4.82520728),
+('VV-002-01', 2, 4, 'Disponible', 12000, 1, 1, 45.74653546, 4.82520728),
+('VV-003-01', 3, 3, 'Disponible', 15000, 1, 2, 45.74653546, 4.82520728),
+('VV-004-01', 4, 2, 'Disponible', 8000, 1, 2, 45.74653546, 4.82520728),
+('VV-005-01', 5, 3, 'Disponible', 9000, 1, 1, 45.74653546, 4.82520728),
+('VV-006-01', 6, 4, 'Disponible', 7000, 1, 2, 45.74653546, 4.82520728),
+('VV-007-01', 7, 3, 'Disponible', 5000, 1, 1, 45.74653546, 4.82520728),
+-- CAS002 (id=2)
+('VV-001-02', 1, 6, 'Disponible', 10300, 2, 3, 45.76271578, 4.84360066),
+('VV-002-02', 2, 4, 'Disponible', 9000, 2, 3, 45.76271578, 4.84360066),
+('VV-003-02', 3, 3, 'Disponible', 14000, 2, 3, 45.76271578, 4.84360066),
+('VV-004-02', 4, 2, 'Disponible', 6000, 2, 3, 45.76271578, 4.84360066),
+('VV-005-02', 5, 3, 'Disponible', 11000, 2, 3, 45.76271578, 4.84360066),
+('VV-006-02', 6, 4, 'Disponible', 5000, 2, 3, 45.76271578, 4.84360066),
+('VV-007-02', 7, 3, 'Disponible', 4500, 2, 3, 45.76271578, 4.84360066),
+-- CAS003 (id=3)
+('VV-001-03', 1, 6, 'Disponible', 8700, 3, 4, 45.78403610, 4.82105278),
+('VV-002-03', 2, 4, 'Disponible', 9200, 3, 4, 45.78403610, 4.82105278),
+('VV-003-03', 3, 3, 'Disponible', 10200, 3, 4, 45.78403610, 4.82105278),
+('VV-004-03', 4, 2, 'Disponible', 6500, 3, 4, 45.78403610, 4.82105278),
+('VV-005-03', 5, 3, 'Disponible', 7300, 3, 4, 45.78403610, 4.82105278),
+('VV-006-03', 6, 4, 'Disponible', 5400, 3, 4, 45.78403610, 4.82105278),
+('VV-007-03', 7, 3, 'Disponible', 4800, 3, 4, 45.78403610, 4.82105278),
+-- CAS004 (id=4)
+('VV-001-04', 1, 6, 'Disponible', 11000, 4, 5, 45.79056586, 4.79771621),
+('VV-002-04', 2, 4, 'Disponible', 7400, 4, 5, 45.79056586, 4.79771621),
+('VV-003-04', 3, 3, 'Disponible', 9900, 4, 5, 45.79056586, 4.79771621),
+('VV-004-04', 4, 2, 'Disponible', 4100, 4, 5, 45.79056586, 4.79771621),
+('VV-005-04', 5, 3, 'Disponible', 8200, 4, 5, 45.79056586, 4.79771621),
+('VV-006-04', 6, 4, 'Disponible', 5900, 4, 5, 45.79056586, 4.79771621),
+('VV-007-04', 7, 3, 'Disponible', 5100, 4, 5, 45.79056586, 4.79771621),
+-- CAS005 (id=5)
+('VV-001-05', 1, 6, 'Disponible', 10500, 5, 6, 45.73182606, 4.82849911),
+('VV-002-05', 2, 4, 'Disponible', 8700, 5, 6, 45.73182606, 4.82849911),
+('VV-003-05', 3, 3, 'Disponible', 11100, 5, 6, 45.73182606, 4.82849911),
+('VV-004-05', 4, 2, 'Disponible', 6200, 5, 6, 45.73182606, 4.82849911),
+('VV-005-05', 5, 3, 'Disponible', 7100, 5, 6, 45.73182606, 4.82849911),
+('VV-006-05', 6, 4, 'Disponible', 4900, 5, 6, 45.73182606, 4.82849911),
+('VV-007-05', 7, 3, 'Disponible', 4600, 5, 6, 45.73182606, 4.82849911),
+-- CAS006 (id=6)
+('VV-001-06', 1, 6, 'Disponible', 9500, 6, 7, 45.74992751, 4.84814662),
+('VV-002-06', 2, 4, 'Disponible', 8400, 6, 7, 45.74992751, 4.84814662),
+('VV-003-06', 3, 3, 'Disponible', 10000, 6, 7, 45.74992751, 4.84814662),
+('VV-004-06', 4, 2, 'Disponible', 5100, 6, 7, 45.74992751, 4.84814662),
+('VV-005-06', 5, 3, 'Disponible', 7200, 6, 7, 45.74992751, 4.84814662),
+('VV-006-06', 6, 4, 'Disponible', 5500, 6, 7, 45.74992751, 4.84814662),
+('VV-007-06', 7, 3, 'Disponible', 4800, 6, 7, 45.74992751, 4.84814662);
 
 -- Incidents
-INSERT INTO Incident (id_incident, description, adresse_sinistre, heure_appel, id_type_incident, statut, latitude, longitude) VALUES
-('INC001', 'Feu dans un appartement au 3ème étage', '25 Rue Victor Hugo', '2024-01-15 14:30:00', 'TYP001', 'Terminé', 45.7580, 4.8320),
-('INC002', 'Accident entre deux véhicules, personnes coincées', 'Carrefour Av. Jean Jaurès / Rue Garibaldi', '2024-01-15 16:45:00', 'TYP003', 'Terminé', 45.7520, 4.8450),
-('INC003', 'Personne âgée tombée à domicile', '12 Rue Pasteur', '2024-01-16 09:15:00', 'TYP004', 'Terminé', 45.7700, 4.8100),
-('INC004', 'Voiture en feu sur parking', 'Parking Centre Commercial Part-Dieu', '2024-01-16 11:30:00', 'TYP002', 'En cours', 45.7610, 4.8570),
-('INC005', 'Odeur de gaz signalée par voisins', '8 Rue des Lilas', '2024-01-16 14:00:00', 'TYP006', 'En attente', 45.7680, 4.8400);
+INSERT INTO Incident (description, adresse_sinistre, heure_appel, id_type_incident, statut, latitude, longitude) VALUES
+('Feu dans un appartement au 3ème étage', '25 Rue Victor Hugo', '2024-01-15 14:30:00', 3, 'Terminé', 45.7580, 4.8320),
+('Accident entre deux véhicules, personnes coincées', 'Carrefour Av. Jean Jaurès / Rue Garibaldi', '2024-01-15 16:45:00', 2, 'Terminé', 45.7520, 4.8450),
+('Personne âgée tombée à domicile', '12 Rue Pasteur', '2024-01-16 09:15:00', 1, 'Terminé', 45.7700, 4.8100),
+('Voiture en feu sur parking', 'Parking Centre Commercial Part-Dieu', '2024-01-16 11:30:00', 3, 'En cours', 45.7610, 4.8570),
+('Odeur de gaz signalée par voisins', '8 Rue des Lilas', '2024-01-16 14:00:00', 4, 'En attente', 45.7680, 4.8400);
 
 -- Interventions
-INSERT INTO Intervention (id_intervention, rapport_chef, description, heure_debut, heure_fin, statut, id_incident, id_priorite) VALUES
-(1, 'Feu maîtrisé en 45 minutes. Aucune victime.', 'Intervention incendie appartement', '2024-01-15 14:35:00', '2024-01-15 15:45:00', 'Terminé', 'INC001', 'PRI001'),
-(2, 'Deux personnes désincarcérées et évacuées vers hôpital.', 'Désincarcération accident route', '2024-01-15 16:50:00', '2024-01-15 18:30:00', 'Terminé', 'INC002', 'PRI001'),
-(3, 'Personne prise en charge, bilan effectué, transport hôpital.', 'Secours personne âgée', '2024-01-16 09:20:00', '2024-01-16 10:00:00', 'Terminé', 'INC003', 'PRI002'),
-(4, NULL, 'Extinction feu véhicule', '2024-01-16 11:35:00', NULL, 'En cours', 'INC004', 'PRI002'),
-(5, NULL, 'Vérification fuite gaz', NULL, NULL, 'En attente', 'INC005', 'PRI003');
+INSERT INTO Intervention (rapport_chef, description, heure_debut, heure_fin, statut, id_incident, id_priorite) VALUES
+('Feu maîtrisé en 45 minutes. Aucune victime.', 'Intervention incendie appartement', '2024-01-15 14:35:00', '2024-01-15 15:45:00', 'Terminé', 1, 2),
+('Deux personnes désincarcérées et évacuées vers hôpital.', 'Désincarcération accident route', '2024-01-15 16:50:00', '2024-01-15 18:30:00', 'Terminé', 2, 2),
+('Personne prise en charge, bilan effectué, transport hôpital.', 'Secours personne âgée', '2024-01-16 09:20:00', '2024-01-16 10:00:00', 'Terminé', 3, 3),
+(NULL, 'Extinction feu véhicule', '2024-01-16 11:35:00', NULL, 'En cours', 4, 3),
+(NULL, 'Vérification fuite gaz', NULL, NULL, 'En attente', 5, 4);
 
 -- Liaison Véhicule-Intervention
 INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES
-('VEH001', 'INT001'),
-('VEH002', 'INT001'),
-('VEH003', 'INT001'),
-('VEH004', 'INT002'),
-('VEH005', 'INT002'),
-('VEH002', 'INT003'),
-('VEH001', 'INT004'),
-('VEH005', 'INT004'),
-('VEH006', 'INT005');
+(1, 1),
+(2, 1),
+(3, 1),
+(4, 2),
+(5, 2),
+(2, 3),
+(1, 4),
+(5, 4),
+(6, 5);
 
 -- ============================================
 -- REQUÊTES DE VÉRIFICATION
@@ -341,7 +334,7 @@ SELECT
     c.nom_caserne,
     b.nom_equipe
 FROM Vehicule v
-JOIN Type_engin te ON v.type_engin = te.id_engin
+JOIN Type_engin te ON v.id_type_engin = te.id_engin
 JOIN Caserne c ON v.id_caserne = c.id_caserne
 JOIN Brigade b ON v.id_brigade = b.id_brigade;
 
@@ -364,7 +357,7 @@ ORDER BY i.heure_debut DESC;
 SELECT 
     i.id_intervention,
     inc.description AS incident,
-    STRING_AGG(v.immatriculation, ', ') AS vehicules_engages
+    GROUP_CONCAT(v.immatriculation SEPARATOR ', ') AS vehicules_engages
 FROM Intervention i
 JOIN Incident inc ON i.id_incident = inc.id_incident
 JOIN Vehicule_Intervention vi ON i.id_intervention = vi.id_intervention
@@ -413,7 +406,7 @@ FROM Vehicule v
 JOIN Vehicule_Intervention vi ON v.id_vehicule = vi.id_vehicule
 JOIN Intervention i ON vi.id_intervention = i.id_intervention
 JOIN Incident inc ON i.id_incident = inc.id_incident
-WHERE v.id_vehicule = 'VEH001'
+WHERE v.id_vehicule = 1
 ORDER BY i.heure_debut DESC;
 
 -- 10. Interventions en cours avec véhicules et équipes
