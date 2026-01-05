@@ -14,7 +14,10 @@
           "id": "e1ab650d-b081-447d-a45b-8a7bcf71d01e",
           "request": {
             "method": "GET",
-            "header": []
+            "header": [],
+            "url": {
+              "raw": ""
+            }
           },
           "response": []
         },
@@ -23,7 +26,10 @@
           "id": "fa12a427-4b76-434a-8cf8-9001084ff150",
           "request": {
             "method": "GET",
-            "header": []
+            "header": [],
+            "url": {
+              "raw": ""
+            }
           },
           "response": []
         },
@@ -129,6 +135,173 @@
         }
       ],
       "id": "7a088d2b-e03a-49be-8daa-4925d73b24a3"
+    },
+    {
+      "name": "vehicules",
+      "item": [
+        {
+          "name": "all vehicules",
+          "id": "53e619d4-8e79-48f2-8d0c-dd9376d166a6",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/vehicules/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "vehicules",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "vehicules id",
+          "id": "bc54d222-b66e-497f-8b12-b47a0c4668ce",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/vehicules/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "vehicules",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "add vehicule",
+          "id": "f07d421c-1729-400c-9ed2-47e0885e0fd2",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"immatriculation\": \"test\",\r\n  \"id_type_engin\": 1,\r\n  \"capacite\": 1,\r\n  \"statut\": \"Disponible\",\r\n  \"km_compteur\": 0,\r\n  \"id_caserne\": 6,\r\n  \"id_brigade\": 7,\r\n  \"latitude\": 45,\r\n  \"longitude\": 2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/vehicules/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "vehicules",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "change vehicule",
+          "id": "f7eedeaf-3e2b-46be-9844-16a8b8d3d3d7",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"immatriculation\": \"test2\",\r\n  \"id_type_engin\": 1,\r\n  \"capacite\": 1,\r\n  \"statut\": \"Disponible\",\r\n  \"km_compteur\": 0,\r\n  \"id_caserne\": 6,\r\n  \"id_brigade\": 7,\r\n  \"latitude\": 45,\r\n  \"longitude\": 2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/vehicules/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "vehicules",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete vehicule",
+          "id": "d054c825-402e-4293-aac8-d694a22ad14a",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/vehicules/69",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "vehicules",
+                "69"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "vehicules param",
+          "id": "ef7099e9-5d49-48a3-9427-540f2387daae",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/vehicules?statut=dispo&id_caserne=1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "vehicules"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "dispo",
+                  "uuid": "f99f0a50-8160-4dd0-bffe-529dcf89a0af"
+                },
+                {
+                  "key": "id_caserne",
+                  "value": "1",
+                  "uuid": "285c80b6-2773-4234-a295-74bb7fe44198"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "e0d5f1a9-4b93-4d6f-9bcb-6b537ae65c66"
     }
   ]
 }
