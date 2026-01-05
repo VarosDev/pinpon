@@ -1,66 +1,87 @@
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import com.rabbitmq.client.*;
+import java.nio.charset.StandardCharsets;
 
 public class DecisionEngine {
 
-    private static final int POLL_INTERVAL_MS = 10_000; // 10 secondes
+    private static final String QUEUE_NAME = "interventions";
+    private static final String RABBITMQ_HOST = "rabbitmq";
+    private static final String USER = "adminrabbit";
+    private static final String PASSWORD = "P@ssword!";
 
-    public static void main(String[] args) throws InterruptedException {
-        String backendUrl = System.getenv("BACKEND_URL");
-        if (backendUrl == null || backendUrl.isBlank()) {
-            // Valeur par défaut si non fourni
-            backendUrl = "http://backend:3000";
-        }
+    public static void main(String[] args) throws Exception {
 
-        System.out.println("🧠 Decision Engine démarré");
-        System.out.println("➡️ Backend URL : " + backendUrl);
+        ConnectionFactory factory = new ConnectionFactory();
+        factory.setHost(RABBITMQ_HOST);
+        factory.setUsername(USER);
+        factory.setPassword(PASSWORD);
 
-        HttpClient client = HttpClient.newHttpClient();
+        // Utilisation de connectWithRetry pour gérer la disponibilité de RabbitMQ
+        Connection connection = connectWithRetry(factory);
+        Channel channel = connection.createChannel();
 
+        channel.queueDeclare(
+            QUEUE_NAME,
+            true,
+            false,
+            false,
+            null
+        );
+
+        // Back-pressure (1 message à la fois)
+        channel.basicQos(1);
+
+        System.out.println("DecisionEngine prêt, en attente d'interventions...");
+
+        channel.basicConsume(
+            QUEUE_NAME,
+            false,
+            (consumerTag, delivery) -> {
+                String message = new String(
+                    delivery.getBody(),
+                    StandardCharsets.UTF_8
+                );
+
+                try {
+                    System.out.println("Intervention reçue : " + message);
+
+                    // 👉 TA LOGIQUE METIER ICI
+                    attribuerVehicule(message);
+
+                    channel.basicAck(
+                        delivery.getEnvelope().getDeliveryTag(),
+                        false
+                    );
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    channel.basicNack(
+                        delivery.getEnvelope().getDeliveryTag(),
+                        false,
+                        true
+                    );
+                }
+            },
+            consumerTag -> {}
+        );
+    }
+
+    // ===============================
+    // Méthode pour retry si RabbitMQ n’est pas disponible
+    // ===============================
+    private static Connection connectWithRetry(ConnectionFactory factory) throws InterruptedException {
         while (true) {
             try {
-                pollBackendForDecisions(client, backendUrl);
+                System.out.println("Connexion à RabbitMQ...");
+                return factory.newConnection();
             } catch (Exception e) {
-                System.err.println("❌ Erreur lors de l’appel au backend : " + e.getMessage());
+                System.out.println("RabbitMQ indisponible, retry dans 5s");
+                Thread.sleep(5000);
             }
-
-            Thread.sleep(POLL_INTERVAL_MS);
         }
     }
 
-    private static void pollBackendForDecisions(HttpClient client, String backendUrl) throws IOException, InterruptedException {
-        // À adapter à ton API : /decisions/pending est un exemple
-        String url = backendUrl + "/decisions/pending";
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .build();
-
-        System.out.println("🔍 Check des décisions en attente...");
-
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-        int status = response.statusCode();
-        String body = response.body();
-
-        System.out.println("📥 Réponse backend (" + status + ") : " + body);
-
-        if (status == 200 && body != null && !body.isBlank()) {
-            // 👉 Ici tu mettras ta logique :
-            // - parser le JSON (liste de décisions)
-            // - pour chaque décision, calculer la meilleure caserne
-            // - faire un POST /decisions/{id}/apply ou équivalent
-
-            // Pour l’instant, on se contente de log
-            System.out.println("🧮 TODO: calculer la meilleure caserne pour : " + body);
-        } else if (status == 204) {
-            System.out.println("✅ Aucune décision en attente.");
-        } else {
-            System.out.println("⚠️ Statut inattendu : " + status);
-        }
+    private static void attribuerVehicule(String json) {
+        System.out.println("Calcul du meilleur véhicule...");
+        // parsing JSON + algo
     }
 }

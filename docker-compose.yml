@@ -102,6 +102,8 @@ services:
     environment:
       - BACKEND_API_URL=http://localhost:8000
     restart: always
+    networks:
+    - broker-api-java-network
 
   fastapi:
     build:
@@ -114,18 +116,25 @@ services:
     volumes:
       - ./FastAPI:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - rabbitmq
+    networks:
+      - broker-api-java-network
 
   rabbitmq:
     image: rabbitmq:4.1.6-management-alpine
     container_name: rabbitmq
+    restart: always
     ports:
-      - "5672:5672"     # AMQP
-      - "15672:15672"   # UI management
+      - "5672:5672"
+      - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
       RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - broker-api-java-network
 
 volumes:
   postgres_data:
@@ -136,3 +145,4 @@ volumes:
 
 networks:
   sdmis-network:
+  broker-api-java-network:
