@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from app.routers import inventory, casernes, vehicules, brigades
+from app.broker.rabbitmq import publish_to_rabbitmq
 
 app = FastAPI()
 
@@ -16,3 +17,13 @@ def root():
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return FileResponse("app/static/favicon.ico")
+
+@app.post("/test-publish")
+def test_publish():
+    event = {
+        "type": "intervention_update",
+        "id": 1,
+        "statut": "en cours"
+    }
+    publish_to_rabbitmq(event)
+    return {"status": "sent"}
