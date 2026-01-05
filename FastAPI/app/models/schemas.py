@@ -1,0 +1,25 @@
+from pydantic import BaseModel
+
+# Base schema with common attributes
+class CaserneBase(BaseModel):
+    nom_caserne: str | None = None
+    adresse: str | None = None
+    ville: str | None = None
+    code_postal: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+# Schema for creating a new Caserne (no ID, it's auto-generated)
+class CaserneCreate(CaserneBase):
+    pass
+
+# Schema for updating a Caserne (all fields optional in base)
+class CaserneUpdate(CaserneBase):
+    pass
+
+# Schema for reading a Caserne (includes ID)
+class CaserneSchema(CaserneBase):
+    id_caserne: int
+
+    class Config:
+        from_attributes = True # for Pydantic v2
