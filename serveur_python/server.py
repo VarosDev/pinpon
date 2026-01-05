@@ -6,8 +6,6 @@ import os
 
 
 
-HOST           = "192.168.122.101"  #IP du serveur ou les connexions vont être autorisé
-UDP_PORT       = 10000
 SERIALPORT     = "COM3"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE       = 115200
 API_URL        = os.getenv("URL_API")
