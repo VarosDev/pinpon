@@ -63,11 +63,21 @@ services:
     container_name: decision-engine
     depends_on:
       - postgres
+      - rabbitmq
     environment:
       - BACKEND_API_URL=http://fastapi:8000
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
     restart: always
     networks:
-    - broker-api-java-network
+      - broker-api-java-network
+      - sdmis-network
 
   fastapi:
     build:
@@ -86,8 +96,10 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       - rabbitmq
+      - postgres
     networks:
       - broker-api-java-network
+      - sdmis-network
 
   rabbitmq:
     image: rabbitmq:4.1.6-management-alpine

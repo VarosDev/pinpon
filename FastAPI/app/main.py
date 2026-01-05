@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-from app.routers import inventory, casernes, vehicules, brigades
+from app.routers import inventory, casernes, vehicules, brigades, interventions
 from app.broker.rabbitmq import publish_to_rabbitmq
 
 app = FastAPI()
@@ -9,6 +9,7 @@ app.include_router(inventory.router)
 app.include_router(casernes.router)
 app.include_router(vehicules.router)
 app.include_router(brigades.router)
+app.include_router(interventions.router)
 
 @app.get("/", summary="Page d'accueil", description="Renvoie un message de bienvenue")
 def root():
@@ -20,10 +21,9 @@ def favicon():
 
 @app.post("/test-publish")
 def test_publish():
+    # Nouveau format pour le Decision Engine
     event = {
-        "type": "intervention_update",
-        "id": 1,
-        "statut": "en cours"
+        "id_incident": 1
     }
     publish_to_rabbitmq(event)
-    return {"status": "sent"}
+    return {"status": "sent", "message": "Published incident ID 1 for processing"}
