@@ -51,3 +51,20 @@ class VehiculeSchema(VehiculeBase):
     
     class Config:
         from_attributes = True
+
+class BrigadeBase(BaseModel):
+    nom_equipe: str | None = None
+    chef_equipe: int | None = None
+    id_caserne: int | None = None
+
+class BrigadeCreate(BrigadeBase):
+    pass
+
+class BrigadeUpdate(BrigadeBase):
+    pass
+
+class BrigadeSchema(BrigadeBase):
+    id_brigade: int
+
+    class Config:
+        from_attributes = True
