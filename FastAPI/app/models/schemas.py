@@ -29,11 +29,25 @@ class VehiculeUpdatePosition(BaseModel):
     latitude: float
     longitude: float
 
-class VehiculeSchema(BaseModel):
-    id_vehicule: int
+class VehiculeBase(BaseModel):
     immatriculation: str | None = None
+    id_type_engin: int | None = None
+    capacite: int | None = None
+    statut: str | None = None
+    km_compteur: int | None = None
+    id_caserne: int | None = None
+    id_brigade: int | None = None
     latitude: float | None = None
     longitude: float | None = None
 
+class VehiculeCreate(VehiculeBase):
+    pass
+
+class VehiculeUpdate(VehiculeBase):
+    pass
+
+class VehiculeSchema(VehiculeBase):
+    id_vehicule: int
+    
     class Config:
         from_attributes = True
