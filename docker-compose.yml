@@ -44,8 +44,16 @@ services:
       dockerfile: Dockerfile
     container_name: qg-front
     ports:
-      - "3000:80"
+      - "3000:5173"   # tu gardes localhost:3000, mais Vite écoute 5173 dans le container
+    volumes:
+      - ./app:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - CHOKIDAR_INTERVAL=200
     restart: unless-stopped
+    networks:
+      - sdmis-network
 
   simulateur:
     build:
