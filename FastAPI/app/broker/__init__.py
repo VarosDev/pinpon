@@ -1,0 +1,1 @@
+from .rabbitmq import publish_to_rabbitmq
