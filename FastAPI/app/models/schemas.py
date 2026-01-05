@@ -1,0 +1,53 @@
+from pydantic import BaseModel
+
+# Base schema with common attributes
+class CaserneBase(BaseModel):
+    nom_caserne: str | None = None
+    adresse: str | None = None
+    ville: str | None = None
+    code_postal: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+# Schema for creating a new Caserne (no ID, it's auto-generated)
+class CaserneCreate(CaserneBase):
+    pass
+
+# Schema for updating a Caserne (all fields optional in base)
+class CaserneUpdate(CaserneBase):
+    pass
+
+# Schema for reading a Caserne (includes ID)
+class CaserneSchema(CaserneBase):
+    id_caserne: int
+
+    class Config:
+        from_attributes = True # for Pydantic v2
+
+class VehiculeUpdatePosition(BaseModel):
+    id_vehicule: int
+    latitude: float
+    longitude: float
+
+class VehiculeBase(BaseModel):
+    immatriculation: str | None = None
+    id_type_engin: int | None = None
+    capacite: int | None = None
+    statut: str | None = None
+    km_compteur: int | None = None
+    id_caserne: int | None = None
+    id_brigade: int | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+class VehiculeCreate(VehiculeBase):
+    pass
+
+class VehiculeUpdate(VehiculeBase):
+    pass
+
+class VehiculeSchema(VehiculeBase):
+    id_vehicule: int
+    
+    class Config:
+        from_attributes = True

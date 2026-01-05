@@ -1,9 +1,13 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-from app.models.base_model import InventoryItem, InventoryStatus
+from app.routers import inventory, casernes, vehicules
 from app.broker.rabbitmq import publish_to_rabbitmq
 
 app = FastAPI()
+
+app.include_router(inventory.router)
+app.include_router(casernes.router)
+app.include_router(vehicules.router)
 
 @app.get("/", summary="Page d'accueil", description="Renvoie un message de bienvenue")
 def root():
@@ -22,8 +26,3 @@ def test_publish():
     }
     publish_to_rabbitmq(event)
     return {"status": "sent"}
-
-@app.get("/bonjour")
-def test():
-    response = bonjour()
-    return {"response": response}

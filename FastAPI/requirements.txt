@@ -2,3 +2,5 @@ fastapi[standard]
 uvicorn[standard] 
 python-dotenv
 pika
+sqlalchemy
+psycopg2-binary
