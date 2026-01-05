@@ -1,6 +1,8 @@
 import time
 import serial #py -m pip install pyserial
 import threading
+import requests
+import os
 
 
 
@@ -8,6 +10,8 @@ HOST           = "192.168.122.101"  #IP du serveur ou les connexions vont être 
 UDP_PORT       = 10000
 SERIALPORT     = "COM3"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE       = 115200
+API_URL        = os.getenv("URL_API")
+API_KEY        = os.getenv("API_KEY")
 
 
 # --- UART ---
@@ -35,6 +39,26 @@ def initUART():
 def sendUARTMessage(msg):
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
+    
+def sendToAPI(id, latitude, longitude):
+    
+    payload = {
+    "id": id,
+    "latitude": latitude,
+    "longitude": longitude
+}
+
+    
+    try:
+        response = requests.post(API_URL, json=payload, timeout=5)
+        if response.status_code == 200:
+            print("✔️ Données envoyées à l'API :", payload)
+        else:
+            print(f"Erreur API [{response.status_code}]: {response.text}")
+
+    except Exception as e:
+        print(f"Impossible d'envoyer à l'API: {e}")
+    
     
 def input_thread():
     while True:
