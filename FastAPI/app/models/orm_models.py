@@ -25,4 +25,13 @@ class Vehicule(Base):
     id_caserne = Column(Integer)
     id_brigade = Column(Integer)
     latitude = Column(Float)
+    latitude = Column(Float)
     longitude = Column(Float)
+
+class Brigade(Base):
+    __tablename__ = "brigade"
+
+    id_brigade = Column(Integer, primary_key=True, index=True)
+    nom_equipe = Column(String(100))
+    chef_equipe = Column(Integer, nullable=True)
+    id_caserne = Column(Integer)
