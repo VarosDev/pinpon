@@ -23,3 +23,17 @@ class CaserneSchema(CaserneBase):
 
     class Config:
         from_attributes = True # for Pydantic v2
+
+class VehiculeUpdatePosition(BaseModel):
+    id_vehicule: int
+    latitude: float
+    longitude: float
+
+class VehiculeSchema(BaseModel):
+    id_vehicule: int
+    immatriculation: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+    class Config:
+        from_attributes = True
