@@ -6,7 +6,7 @@ import os
 
 
 
-SERIALPORT     = "COM3"   #Déclaration du périphérique USB (MicroBit)
+SERIALPORT     = "COM4"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE       = 115200
 API_URL        = os.getenv("URL_API")
 #API_KEY        = os.getenv("API_KEY")
@@ -67,7 +67,10 @@ def send_to_api(api_url, api_key, vehicle_id, latitude, longitude, timeout=5):
         print("Erreur API :", e)
         return False
 
-
+def input_thread(): # pour le débug
+    while True:
+        msg = input("> ")   # prompt visible
+        sendUARTMessage(msg)
 
 # --- MAIN ---
 if __name__ == '__main__':
