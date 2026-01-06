@@ -133,7 +133,6 @@ services:
 volumes:
   postgres_data:
   pgadmin_data:
-  keycloak-db:
   rabbitmq_data:
 
 

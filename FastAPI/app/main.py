@@ -3,8 +3,9 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents, vehicule_interventions
 from app.broker.rabbitmq import publish_to_rabbitmq
-from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM
+from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM, get_current_user
 import os
+
 
 app = FastAPI(
     swagger_ui_init_oauth={
