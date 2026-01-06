@@ -4,20 +4,29 @@ from app.database import get_db
 from app.models.orm_models import Vehicule
 from app.models.schemas import VehiculeSchema, VehiculeUpdatePosition, VehiculeCreate, VehiculeUpdate
 from typing import List
+from app.auth import get_current_user
+
+"""
+APIRouter → créer un groupe de routes pour les vehicules avec un préfixe commun /api/vehicules
+Donc toutes les routes définies ici commenceront par /api/vehicules
+tags=["vehicules"] → catégoriser ces routes sous le tag "vehicules" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
 
 router = APIRouter(
     prefix="/api/vehicules",
-    tags=["vehicules"]
+    tags=["vehicules"],
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.get("", response_model=list[VehiculeSchema])
 def get_vehicules(
     immatriculation: str | None = None,
+    statut: str | None = None,
+    id_brigade: int | None = None,
+    id_caserne: int | None = None,
     id_type_engin: int | None = None,
     capacite: int | None = None,
-    statut: str | None = None,
-    id_caserne: int | None = None,
-    id_brigade: int | None = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Vehicule)

@@ -2,13 +2,22 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.database import get_db
+from app.auth import get_current_user
 from pydantic import BaseModel
 from typing import List
 from datetime import datetime
 
+"""
+APIRouter → créer un groupe de routes pour les interventions avec un préfixe commun /api/interventions
+Donc toutes les routes définies ici commenceront par /api/interventions
+tags=["interventions"] → catégoriser ces routes sous le tag "interventions" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
+
 router = APIRouter(
     prefix="/api/interventions",
-    tags=["interventions"]
+    tags=["interventions"],
+    dependencies=[Depends(get_current_user)]
 )
 
 class InterventionCreate(BaseModel):

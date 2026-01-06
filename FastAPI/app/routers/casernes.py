@@ -3,12 +3,20 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Caserne
 from app.models.schemas import CaserneSchema, CaserneCreate, CaserneUpdate
+from app.auth import get_current_user
 from app.broker.rabbitmq import publish_to_rabbitmq
 
+"""
+APIRouter → créer un groupe de routes pour les casernes avec un préfixe commun /api/casernes
+Donc toutes les routes définies ici commenceront par /api/casernes
+tags=["casernes"] → catégoriser ces routes sous le tag "casernes" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
 
 router = APIRouter(
     prefix="/api/casernes",
-    tags=["casernes"]
+    tags=["casernes"],
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.get("", response_model=list[CaserneSchema])

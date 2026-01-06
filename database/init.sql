@@ -294,9 +294,6 @@ INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES
 (2, 1),
 (3, 1),
 (4, 2),
-(5, 2),
-(2, 3),
-(1, 4),
 (5, 4),
 (6, 5);
 

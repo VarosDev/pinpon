@@ -1,0 +1,714 @@
+{
+  "info": {
+    "_postman_id": "6c2f3df0-bf6c-4121-a73a-b8ce8b24d9fa",
+    "name": "Pinpon API",
+    "description": "Collection de tests complète pour l'API Pinpon",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Casernes",
+      "item": [
+        {
+          "name": "Lister les casernes",
+          "id": "b024a38c-efd4-4b25-ac0f-d8b9188a0152",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/casernes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "casernes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer une caserne",
+          "id": "6536d9bf-f170-4a6d-aa0d-81fa553504ff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom_caserne\": \"Caserne Test\",\n  \"adresse\": \"123 Rue Test\",\n  \"ville\": \"Testville\",\n  \"code_postal\": \"12345\",\n  \"latitude\": 45.0,\n  \"longitude\": 4.0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/casernes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "casernes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Récupérer une caserne",
+          "id": "64b906c8-5f60-47e5-8250-92110732ff97",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/casernes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "casernes",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre à jour une caserne",
+          "id": "a8bd4a9f-b50a-45a1-85f2-5d9619702b15",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom_caserne\": \"Caserne Test Updated\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/casernes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "casernes",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer une caserne",
+          "id": "dc16f58d-3434-41cf-beff-799a485a5240",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/casernes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "casernes",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "68b1d9c2-1697-49c0-9496-3d3052b08177"
+    },
+    {
+      "name": "Brigades",
+      "item": [
+        {
+          "name": "Lister les brigades",
+          "id": "17341b0b-de8e-4eb3-88f8-cb5bd2eb1694",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/brigades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "brigades"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer une brigade",
+          "id": "4eefe17a-34cd-4762-86d1-784aea2f846c",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom_equipe\": \"Brigade Alpha\",\n  \"id_caserne\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/brigades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "brigades"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Récupérer une brigade",
+          "id": "844054d7-71d1-4930-8daa-eb0b5c241f73",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/brigades/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "brigades",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre à jour une brigade",
+          "id": "8ebae2f8-781b-4e33-ac9f-9c5a5981abc6",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom_equipe\": \"Brigade Beta\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/brigades/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "brigades",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer une brigade",
+          "id": "e19c287d-bb03-40d0-84c0-89df80bae7bc",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/brigades/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "brigades",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "4bce7c85-8f7c-4afa-a01d-84bdffcd6896"
+    },
+    {
+      "name": "Vehicules",
+      "item": [
+        {
+          "name": "Lister les véhicules",
+          "id": "64f73c16-7d86-4c4e-ad99-afb02228fb68",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/vehicules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicules"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un véhicule",
+          "id": "d72b2b90-9f10-498e-91da-97928705f7fe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"immatriculation\": \"AA-123-BB\",\n  \"id_type_engin\": 1,\n  \"capacite\": 4,\n  \"statut\": \"Disponible\",\n  \"km_compteur\": 1000,\n  \"id_caserne\": 1,\n  \"id_brigade\": 1,\n  \"latitude\": 45.0,\n  \"longitude\": 4.0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/vehicules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicules"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Récupérer un véhicule",
+          "id": "b43308ff-50ff-4eb0-8a53-efb641217bad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/vehicules/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre à jour un véhicule",
+          "id": "5c7311cf-8257-49c7-9bfb-6ba4a9d49a0d",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"En maintenance\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/vehicules/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer un véhicule",
+          "id": "646de97f-8dc7-4729-8752-6aefcb23799a",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/vehicules/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Importer des positions",
+          "id": "c98cf8e7-a194-4571-adf1-e9aa9180199e",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id_vehicule\": 1,\n    \"latitude\": 45.1,\n    \"longitude\": 4.1\n  }\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/vehicules/import",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "7606df08-b07f-49e9-b7e5-b3b00a36aaf1"
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "Récupérer statut inventaire",
+          "id": "713639eb-c500-4c66-87da-5531a655deec",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/medical_kit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory",
+                "medical_kit"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre à jour inventaire",
+          "id": "87917b1e-c568-4e88-a608-455d645e48f8",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_name\": \"medical_kit\",\n  \"quantity\": 50\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "2961071f-b1a2-483c-8620-5434d55f7f2c"
+    },
+    {
+      "name": "Incidents",
+      "item": [
+        {
+          "name": "Lister les incidents",
+          "id": "eeb2e895-292a-400f-85f1-8854b21a1f95",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/incidents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "incidents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un incident",
+          "id": "41f03cc4-e0c3-489c-a1ac-fc6316effe09",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Feu de poubelle\",\n  \"adresse_sinistre\": \"10 Rue de la République\",\n  \"heure_appel\": \"2024-01-20T10:00:00\",\n  \"id_type_incident\": 1,\n  \"statut\": \"En cours\",\n  \"latitude\": 45.75,\n  \"longitude\": 4.85\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/incidents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "incidents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Récupérer un incident",
+          "id": "1b92ab83-2968-4f04-8c1d-424eea354ac2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/incidents/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "incidents",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre à jour un incident",
+          "id": "5a3ff4a6-099d-4f77-8313-b70e68b648e8",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"Terminé\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/incidents/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "incidents",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer un incident",
+          "id": "c22df9e7-12b1-4b78-945a-34d5e77b66ce",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/incidents/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "incidents",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "b88825b3-f998-4cea-a7bd-dcce52178b84"
+    },
+    {
+      "name": "Interventions (Decision Engine)",
+      "item": [
+        {
+          "name": "Créer une intervention",
+          "id": "0305c9eb-5583-46aa-a08a-8e9a3da69454",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_incident\": 1,\n  \"id_caserne\": 1,\n  \"vehicule_ids\": [1, 2],\n  \"score\": 95.5,\n  \"distance_km\": 2.5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/interventions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interventions"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "0f96ee68-2d47-4f85-9608-d45996eb0b4f"
+    },
+    {
+      "name": "Vehicule-Interventions",
+      "item": [
+        {
+          "name": "Engager un véhicule",
+          "id": "e0e72bb6-d58f-41f5-8b42-78eaf4f81f55",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_vehicule\": 1,\n  \"id_intervention\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/vehicule-interventions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicule-interventions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les engagements",
+          "id": "de1f4701-8a3d-42a6-9509-5c4801445b2a",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/vehicule-interventions?id_intervention=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicule-interventions"
+              ],
+              "query": [
+                {
+                  "key": "id_intervention",
+                  "value": "1",
+                  "description": "Filtrer par intervention"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Désengager un véhicule",
+          "id": "92611782-6f1c-4b19-9b06-018af00b83a2",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/vehicule-interventions/1/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "vehicule-interventions",
+                "1",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "b6f5190d-e171-441c-bcb8-bde24e97f431"
+    }
+  ],
+  "variable": [
+    {
+      "id": "0758b0cd-0c9e-4cfd-93cd-4c5c218a1115",
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ]
+}

@@ -1,15 +1,38 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents
+from fastapi.middleware.cors import CORSMiddleware
+from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents, vehicule_interventions
+from app.broker.rabbitmq import publish_to_rabbitmq
+from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM
+import os
 
-app = FastAPI()
+app = FastAPI(
+    swagger_ui_init_oauth={
+        "clientId": KEYCLOAK_CLIENT_ID,
+        "appName": "PinPon API",
+        "realm": KEYCLOAK_REALM,
+        "usePkceWithAuthorizationCodeGrant": True
+    }
+)
 
-app.include_router(inventory.router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(inventory.router) 
+# permet d'inclure les routes du module inventory.py dans l'application FastAPI
+# Chaque route définie dans inventory.router sera accessible via l'application principale.
+# on fait app.include_router(inventory.router) car dans inventory.py, on a défini un APIRouter nommé router.
 app.include_router(casernes.router)
 app.include_router(vehicules.router)
 app.include_router(brigades.router)
 app.include_router(interventions.router)
 app.include_router(incidents.router)
+app.include_router(vehicule_interventions.router)
 
 @app.get("/", summary="Page d'accueil", description="Renvoie un message de bienvenue")
 def root():

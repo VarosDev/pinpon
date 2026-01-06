@@ -48,3 +48,10 @@ class Incident(Base):
     latitude = Column(Float)
     longitude = Column(Float)
 
+class VehiculeIntervention(Base):
+    __tablename__ = "vehicule_intervention"
+
+    id_vehicule = Column(Integer, primary_key=True)
+    id_intervention = Column(Integer, primary_key=True)
+
+
