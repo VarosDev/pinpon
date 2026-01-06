@@ -63,6 +63,10 @@ services:
     environment:
       - BACKEND_API_URL=http://fastapi:8000
     restart: always
+    depends_on:
+      - fastapi
+    networks:
+      - sdmis-network
 
   decision-engine:
     build:
