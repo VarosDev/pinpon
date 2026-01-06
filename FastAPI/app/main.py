@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents
+from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents, vehicule_interventions
 from app.broker.rabbitmq import publish_to_rabbitmq
 
 app = FastAPI()
@@ -11,6 +11,7 @@ app.include_router(vehicules.router)
 app.include_router(brigades.router)
 app.include_router(interventions.router)
 app.include_router(incidents.router)
+app.include_router(vehicule_interventions.router)
 
 @app.get("/", summary="Page d'accueil", description="Renvoie un message de bienvenue")
 def root():
