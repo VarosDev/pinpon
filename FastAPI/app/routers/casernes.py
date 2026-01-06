@@ -5,6 +5,12 @@ from app.models.orm_models import Caserne
 from app.models.schemas import CaserneSchema, CaserneCreate, CaserneUpdate
 from app.broker.rabbitmq import publish_to_rabbitmq
 
+"""
+APIRouter → créer un groupe de routes pour les casernes avec un préfixe commun /api/casernes
+Donc toutes les routes définies ici commenceront par /api/casernes
+tags=["casernes"] → catégoriser ces routes sous le tag "casernes" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
 
 router = APIRouter(
     prefix="/api/casernes",

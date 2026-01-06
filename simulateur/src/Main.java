@@ -12,6 +12,8 @@ public class Main {
             apiUrl = apiUrl.trim();
         }
 
+        System.out.println("🔗 Connexion à l'API backend à l'adresse : " + apiUrl);
+
         SimulationEngine engine = new SimulationEngine(apiUrl);
         engine.start();
 

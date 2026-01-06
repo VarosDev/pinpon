@@ -5,12 +5,30 @@ from app.models.orm_models import Incident
 from app.models.schemas import IncidentSchema, IncidentCreate, IncidentUpdate
 from app.broker.rabbitmq import publish_to_rabbitmq
 
-
+"""
+APIRouter → créer un groupe de routes pour les incidents avec un préfixe commun /api/incidents
+Donc toutes les routes définies ici commenceront par /api/incidents
+tags=["incidents"] → catégoriser ces routes sous le tag "incidents" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
 router = APIRouter(
     prefix="/api/incidents",
     tags=["incidents"]
 )
 
+"""
+response_model=list[IncidentSchema] → La réponse de cette route doit être une liste d’objets IncidentSchema, validée et sérialisée selon ce schéma.
+Pourquoi une liste ? Parce que cette route renvoie potentiellement plusieurs incidents depuis la base de données
+from app.models.schemas import IncidentSchema, IncidentCreate, IncidentUpdate → Importer les schémas Pydantic pour la validation et la sérialisation des données des incidents
+FastAPI attend une liste d’objets qui respectent IncidentSchema
+Chaque élément sera validé et filtré par Pydantic :
+- Seuls les champs définis dans IncidentSchema seront retournés
+- Les champs de la DB non présents dans le schema seront supprimés automatiquement
+Grâce à response_model :
+- Swagger sait exactement quoi afficher
+- La doc est auto-générée
+- Les types sont clairs
+"""
 @router.get("", response_model=list[IncidentSchema])
 def get_incidents(
     statut: str | None = None,
@@ -35,30 +53,34 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)):
     return incident
 
 @router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED)
-def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
+def create_incident(
+    incident_in: IncidentCreate, 
+    db: Session = Depends(get_db)
+):
+    # ---- Création de l'incident ----
     new_incident = Incident(**incident_in.model_dump())
     db.add(new_incident)
     db.commit()
     db.refresh(new_incident)
-    id_incident = new_incident.id_incident
-    event = {
-        "new_event": "true",
-        "id_incident": id_incident
-    }
 
+    for key, value in new_incident.__dict__.items():
+        print(f" - {key}: {value}")
+    
+    # ---- Publication RabbitMQ ----
     try:
+        event = {"new_event": "true", "id_incident": new_incident.id_incident}
         publish_to_rabbitmq(event)
-
     except Exception as e:
-        # Log côté serveur
-        print("Erreur RabbitMQ :", e)
-
-        # Réponse HTTP claire
+        # Rollback si publication échoue
+        db.delete(new_incident)
+        db.commit()
         raise HTTPException(
             status_code=503,
-            detail="Impossible de publier le message vers RabbitMQ"
+            detail=f"Impossible de publier le message vers RabbitMQ : {e}"
         )
+
     return new_incident
+
 
 @router.put("/{incident_id}", response_model=IncidentSchema)
 def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session = Depends(get_db)):

@@ -4,7 +4,10 @@ from app.routers import inventory, casernes, vehicules, brigades, interventions,
 
 app = FastAPI()
 
-app.include_router(inventory.router)
+app.include_router(inventory.router) 
+# permet d'inclure les routes du module inventory.py dans l'application FastAPI
+# Chaque route définie dans inventory.router sera accessible via l'application principale.
+# on fait app.include_router(inventory.router) car dans inventory.py, on a défini un APIRouter nommé router.
 app.include_router(casernes.router)
 app.include_router(vehicules.router)
 app.include_router(brigades.router)

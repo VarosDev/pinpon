@@ -72,6 +72,7 @@ public class ApiClient {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             
             int statusCode = response.statusCode();
+
             if (statusCode >= 200 && statusCode < 300) {
                 System.out.println("✅ POST " + targetUri + " | Code: " + statusCode + " | Response: " + response.body());
                 return true;
@@ -93,6 +94,7 @@ public class ApiClient {
     public boolean checkHealth() {
         try {
             URI targetUri = URI.create(baseUrl + "/api/casernes");
+            System.out.println("🔍 patate de la santé de l'API à " + targetUri);
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(targetUri)
                     .timeout(Duration.ofSeconds(5))

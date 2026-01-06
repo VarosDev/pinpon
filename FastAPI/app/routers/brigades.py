@@ -5,6 +5,13 @@ from app.models.orm_models import Brigade
 from app.models.schemas import BrigadeSchema, BrigadeCreate, BrigadeUpdate
 from typing import List
 
+"""
+APIRouter → créer un groupe de routes pour les brigades avec un préfixe commun /api/brigades
+Donc toutes les routes définies ici commenceront par /api/brigades
+tags=["brigades"] → catégoriser ces routes sous le tag "brigades" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
+
 router = APIRouter(
     prefix="/api/brigades",
     tags=["brigades"]

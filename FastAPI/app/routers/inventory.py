@@ -1,6 +1,13 @@
 from fastapi import APIRouter
 from app.models.base_model import InventoryItem, InventoryStatus
 
+"""
+APIRouter → créer un groupe de routes pour les inventory avec un préfixe commun /api/inventory
+Donc toutes les routes définies ici commenceront par /api/inventory
+tags=["inventory"] → catégoriser ces routes sous le tag "inventory" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
+
 router = APIRouter(
     prefix="/inventory",
     tags=["inventory"]
