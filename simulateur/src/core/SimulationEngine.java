@@ -16,8 +16,9 @@ public class SimulationEngine {
     // Intervalle de génération d'incidents (en secondes)
     private static final int INCIDENT_INTERVAL_SECONDS = 10;
 
-    public SimulationEngine(String apiUrl) {
-        this.apiClient = new ApiClient(apiUrl);
+    public SimulationEngine(String apiUrl, String kcUrl, String kcRealm, String kcUser, String kcPassword,
+            String kcClientId, String kcClientSecret) {
+        this.apiClient = new ApiClient(apiUrl, kcUrl, kcRealm, kcUser, kcPassword, kcClientId, kcClientSecret);
         this.eventGenerator = new EventGenerator();
         this.scheduler = Executors.newSingleThreadScheduledExecutor();
     }
@@ -46,13 +47,13 @@ public class SimulationEngine {
                 // Générer un incident et l'envoyer à l'API
                 String incidentJson = eventGenerator.generateIncidentJson();
                 String endpoint = eventGenerator.getIncidentEndpoint();
-                
+
                 boolean success = apiClient.sendPost(endpoint, incidentJson);
-                
+
                 if (success) {
                     System.out.println("📊 Total incidents générés: " + eventGenerator.getIncidentCount());
                 }
-                
+
             } catch (Exception e) {
                 System.err.println("❌ Erreur lors de la génération d'incident: " + e.getMessage());
             }
