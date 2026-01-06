@@ -6,6 +6,13 @@ from app.models.schemas import VehiculeSchema, VehiculeUpdatePosition, VehiculeC
 from typing import List
 from app.auth import get_current_user
 
+"""
+APIRouter → créer un groupe de routes pour les vehicules avec un préfixe commun /api/vehicules
+Donc toutes les routes définies ici commenceront par /api/vehicules
+tags=["vehicules"] → catégoriser ces routes sous le tag "vehicules" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
+
 router = APIRouter(
     prefix="/api/vehicules",
     tags=["vehicules"]

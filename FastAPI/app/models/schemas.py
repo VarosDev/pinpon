@@ -23,7 +23,7 @@ class CaserneSchema(CaserneBase):
     id_caserne: int
 
     class Config:
-        from_attributes = True # for Pydantic v2
+        from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic # for Pydantic v2
 
 class VehiculeUpdatePosition(BaseModel):
     id_vehicule: int
@@ -51,7 +51,7 @@ class VehiculeSchema(VehiculeBase):
     id_vehicule: int
     
     class Config:
-        from_attributes = True
+        from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic
 
 class BrigadeBase(BaseModel):
     nom_equipe: str | None = None
@@ -68,7 +68,7 @@ class BrigadeSchema(BrigadeBase):
     id_brigade: int
 
     class Config:
-        from_attributes = True
+        from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic
 
 class IncidentBase(BaseModel):
     description: str | None = None
@@ -80,7 +80,15 @@ class IncidentBase(BaseModel):
     longitude: float | None = None
 
 class IncidentCreate(IncidentBase):
-    pass
+    description: str  # obligatoire
+    id_type_incident: int
+
+    # @validator("statut")
+    # def statut_valide(cls, v):
+    #     if v not in {"EN_COURS", "TERMINE"}:
+    #         raise ValueError("Statut invalide")
+    #     return v
+
 
 class IncidentUpdate(IncidentBase):
     pass
@@ -89,7 +97,7 @@ class IncidentSchema(IncidentBase):
     id_incident: int
 
     class Config:
-        from_attributes = True
+        from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic
 
 class VehiculeInterventionBase(BaseModel):
     id_vehicule: int
@@ -101,9 +109,3 @@ class VehiculeInterventionCreate(VehiculeInterventionBase):
 class VehiculeInterventionSchema(VehiculeInterventionBase):
     class Config:
         from_attributes = True
-
-
-class IncidentCreateResponse(BaseModel):
-    id_incident: int
-    detail: str
-
