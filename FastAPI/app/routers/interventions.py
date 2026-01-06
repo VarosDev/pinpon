@@ -7,9 +7,17 @@ from pydantic import BaseModel
 from typing import List
 from datetime import datetime
 
+"""
+APIRouter → créer un groupe de routes pour les interventions avec un préfixe commun /api/interventions
+Donc toutes les routes définies ici commenceront par /api/interventions
+tags=["interventions"] → catégoriser ces routes sous le tag "interventions" pour la documentation automatique Swagger
+La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
+"""
+
 router = APIRouter(
     prefix="/api/interventions",
-    tags=["interventions"]
+    tags=["interventions"],
+    dependencies=[Depends(get_current_user)]
 )
 
 class InterventionCreate(BaseModel):
@@ -20,7 +28,7 @@ class InterventionCreate(BaseModel):
     distance_km: float
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_intervention(data: InterventionCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_intervention(data: InterventionCreate, db: Session = Depends(get_db)):
     """
     Crée une intervention depuis le Decision Engine:
     1. Crée l'enregistrement Intervention
