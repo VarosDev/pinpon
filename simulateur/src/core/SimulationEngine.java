@@ -3,6 +3,7 @@ package core;
 import generators.EventGenerator;
 import http.ApiClient;
 
+import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -11,10 +12,12 @@ public class SimulationEngine {
     private final ApiClient apiClient;
     private final EventGenerator eventGenerator;
     private final ScheduledExecutorService scheduler;
+    private final Random random = new Random();
     private volatile boolean running = true;
 
     // Intervalle de génération d'incidents (en secondes)
-    private static final int INCIDENT_INTERVAL_SECONDS = 10;
+    private static final int MIN_INTERVAL_SECONDS = 60;   // 1 minute
+    private static final int MAX_INTERVAL_SECONDS = 600;  // 10 minutes
 
     public SimulationEngine(String apiUrl) {
         this.apiClient = new ApiClient(apiUrl);
@@ -22,9 +25,16 @@ public class SimulationEngine {
         this.scheduler = Executors.newSingleThreadScheduledExecutor();
     }
 
+    /**
+     * Génère un délai aléatoire entre MIN et MAX secondes.
+     */
+    private int getRandomDelay() {
+        return MIN_INTERVAL_SECONDS + random.nextInt(MAX_INTERVAL_SECONDS - MIN_INTERVAL_SECONDS + 1);
+    }
+
     public void start() {
         System.out.println("🚀 Démarrage du moteur de simulation...");
-        System.out.println("📍 Intervalle de génération: " + INCIDENT_INTERVAL_SECONDS + " secondes");
+        System.out.println("📍 Intervalle de génération: entre " + MIN_INTERVAL_SECONDS + "s et " + MAX_INTERVAL_SECONDS + "s (1-10 min)");
 
         // Vérification de la connectivité avec l'API
         System.out.println("🔌 Vérification de la connexion à l'API...");
@@ -37,10 +47,21 @@ public class SimulationEngine {
         // Hook d'arrêt
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
 
-        // Tâche périodique de génération d'incidents
-        scheduler.scheduleAtFixedRate(() -> {
-            if (!running)
-                return;
+        // Planifier le premier incident
+        scheduleNextIncident();
+    }
+
+    /**
+     * Planifie le prochain incident avec un délai aléatoire.
+     */
+    private void scheduleNextIncident() {
+        if (!running) return;
+
+        int delay = getRandomDelay();
+        System.out.println("⏱️ Prochain incident dans " + delay + " secondes (" + (delay / 60) + " min " + (delay % 60) + " sec)");
+
+        scheduler.schedule(() -> {
+            if (!running) return;
 
             try {
                 // Générer un incident et l'envoyer à l'API
@@ -57,7 +78,10 @@ public class SimulationEngine {
                 System.err.println("❌ Erreur lors de la génération d'incident: " + e.getMessage());
             }
 
-        }, 0, INCIDENT_INTERVAL_SECONDS, TimeUnit.SECONDS);
+            // Planifier le prochain incident
+            scheduleNextIncident();
+
+        }, delay, TimeUnit.SECONDS);
     }
 
     public void stop() {
