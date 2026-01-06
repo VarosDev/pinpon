@@ -11,3 +11,18 @@ class Caserne(Base):
     code_postal = Column(String(10))
     latitude = Column(Float)
     longitude = Column(Float)
+    longitude = Column(Float)
+
+class Vehicule(Base):
+    __tablename__ = "vehicule"
+
+    id_vehicule = Column(Integer, primary_key=True, index=True)
+    immatriculation = Column(String(20))
+    id_type_engin = Column(Integer)
+    capacite = Column(Integer)
+    statut = Column(String(50))
+    km_compteur = Column(Integer)
+    id_caserne = Column(Integer)
+    id_brigade = Column(Integer)
+    latitude = Column(Float)
+    longitude = Column(Float)
