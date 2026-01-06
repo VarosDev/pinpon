@@ -67,6 +67,8 @@ services:
       - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
     restart: always
+    depends_on:
+      - fastapi
     networks:
       - sdmis-network
 
