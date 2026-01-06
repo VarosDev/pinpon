@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Incident
 from app.models.schemas import IncidentSchema, IncidentCreate, IncidentUpdate
-from app.auth import get_current_user
+from app.auth import get_current_user, RoleChecker
 from app.broker.rabbitmq import publish_to_rabbitmq
 
 """
@@ -54,7 +54,7 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Incident non trouvé")
     return incident
 
-@router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED, dependencies=[Depends(RoleChecker(["api:write", "admin"]))])
 def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
     new_incident = Incident(**incident_in.model_dump())
     db.add(new_incident)
