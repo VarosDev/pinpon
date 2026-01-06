@@ -1,11 +1,9 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-<<<<<<< HEAD
+
 from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents, vehicule_interventions
 from app.broker.rabbitmq import publish_to_rabbitmq
-=======
-from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents
->>>>>>> b879266b81a6bf14bd95e2dbbfcb713b9a17e058
+
 
 app = FastAPI()
 
