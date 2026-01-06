@@ -16,7 +16,8 @@ La variable router sera ensuite incluse dans l'application principale FastAPI da
 
 router = APIRouter(
     prefix="/api/interventions",
-    tags=["interventions"]
+    tags=["interventions"],
+    dependencies=[Depends(get_current_user)]
 )
 
 class InterventionCreate(BaseModel):
@@ -27,7 +28,7 @@ class InterventionCreate(BaseModel):
     distance_km: float
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_intervention(data: InterventionCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_intervention(data: InterventionCreate, db: Session = Depends(get_db)):
     """
     Crée une intervention depuis le Decision Engine:
     1. Crée l'enregistrement Intervention

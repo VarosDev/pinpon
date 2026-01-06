@@ -14,7 +14,8 @@ La variable router sera ensuite incluse dans l'application principale FastAPI da
 """
 router = APIRouter(
     prefix="/api/incidents",
-    tags=["incidents"]
+    tags=["incidents"],
+    dependencies=[Depends(get_current_user)]
 )
 
 """
@@ -34,8 +35,7 @@ Grâce à response_model :
 def get_incidents(
     statut: str | None = None,
     id_type_incident: int | None = None,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     query = db.query(Incident)
     
@@ -55,7 +55,7 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)):
     return incident
 
 @router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED)
-def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
     new_incident = Incident(**incident_in.model_dump())
     db.add(new_incident)
     db.commit()
@@ -81,7 +81,7 @@ def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db), 
 
 
 @router.put("/{incident_id}", response_model=IncidentSchema)
-def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session = Depends(get_db)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Incident non trouvé")
@@ -96,7 +96,7 @@ def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session =
     return incident
 
 @router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_incident(incident_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def delete_incident(incident_id: int, db: Session = Depends(get_db)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Incident non trouvé")
