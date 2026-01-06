@@ -7,7 +7,7 @@ import java.util.Map;
  */
 public class CaserneScorer {
 
-    // Coefficients de priorité définis par l'utilisateur
+    // Coefficients de priorité définis
     private static final Map<String, Double> PRIORITY_COEFFICIENTS = Map.of(
         "Critique", 5.0,
         "Urgent",   3.0,

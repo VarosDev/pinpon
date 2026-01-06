@@ -1,13 +1,15 @@
 import time
 import serial #py -m pip install pyserial
 import threading
+import requests
+import os
 
 
 
-HOST           = "192.168.122.101"  #IP du serveur ou les connexions vont être autorisé
-UDP_PORT       = 10000
-SERIALPORT     = "COM3"   #Déclaration du périphérique USB (MicroBit)
+SERIALPORT     = "COM4"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE       = 115200
+API_URL        = os.getenv("URL_API")
+#API_KEY        = os.getenv("API_KEY")
 
 
 # --- UART ---
@@ -36,11 +38,39 @@ def sendUARTMessage(msg):
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
     
-def input_thread():
-    while True:
-        msg = input()   # attends que tu tapes un message dans le terminal
-        sendUARTMessage(msg)
+def send_to_api(api_url, api_key, vehicle_id, latitude, longitude, timeout=5):
+    payload = {
+        "id": vehicle_id,
+        "latitude": latitude,
+        "longitude": longitude
+    }
 
+    headers = {
+        "Content-Type": "application/json",
+        #"Authorization": f"Bearer {api_key}"
+    }
+
+    try:
+        response = requests.post(
+            api_url,
+            json=payload,
+            headers=headers,
+            timeout=timeout
+        )
+
+        response.raise_for_status()
+        print("Données envoyées :", payload)
+
+        return True
+
+    except requests.exceptions.RequestException as e:
+        print("Erreur API :", e)
+        return False
+
+def input_thread(): # pour le débug
+    while True:
+        msg = input("> ")   # prompt visible
+        sendUARTMessage(msg)
 
 # --- MAIN ---
 if __name__ == '__main__':
