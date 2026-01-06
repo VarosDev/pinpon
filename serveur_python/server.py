@@ -13,15 +13,20 @@ load_dotenv(dotenv_path=env_path)
 SERIALPORT                      = "COM4"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE                        = 115200
 API_URL                         = os.getenv("URL_API")
-KEYCLOAK_URL                    = os.getenv('KEYCLOAK_URL')
-KEYCLOAK_REALM                  = os.getenv('KEYCLOAK_REALM')
-KEYCLOAK_SIMU_CLIENT_ID         = os.getenv("KEYCLOAK_SIMU_CLIENT_ID")
-KEYCLOAK_SIMU_CLIENT_SECRET     = os.getenv("KEYCLOAK_SIMU_CLIENT_SECRET")
-KEYCLOAK_API_LOGIN              = os.getenv("API_LOGIN")
-KEYCLOAK_API_PASSWORD           = os.getenv("API_PASSWORD")
 ACCESS_TOKEN                    = None
 
-print("API_URL =", API_URL)  # debug temporaire
+KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")
+
+REALM = os.getenv("REALM")
+
+CLIENT_ID = os.getenv("CLIENT_ID")
+
+CLIENT_SECRET = os.getenv("CLIENT_SECRET")
+
+USERNAME_KEYCLOAK = os.getenv("USERNAME_KEYCLOAK")
+
+PASSWORD = os.getenv("PASSWORD")
+
 
 # --- UART ---
 ser = serial.Serial()
@@ -48,21 +53,24 @@ def sendUARTMessage(msg):
     print("UART envoyé:", msg)
 
 def get_keycloak_token():
-    url = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token"
+    token_url = (
+        f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/token"
+    )
 
     data = {
         "grant_type": "password",
-        "client_id": KEYCLOAK_SIMU_CLIENT_ID,
-        "client_secret": KEYCLOAK_SIMU_CLIENT_SECRET,
-        "username": KEYCLOAK_API_LOGIN,
-        "password": KEYCLOAK_API_PASSWORD
+        "client_id": CLIENT_ID,
+        "username": USERNAME_KEYCLOAK,
+        "password": PASSWORD,
+        "client_secret": CLIENT_SECRET
     }
 
-    response = requests.post(url, data=data, timeout=5)
+    response = requests.post(token_url, data=data, verify=False)
     response.raise_for_status()
 
-    token = response.json()["access_token"]
-    return token
+    print("Token response:", response.json()["access_token"])  # Debug: Afficher la réponse complète du token
+
+    return response.json()["access_token"]
 
 def get_token_cached():
     global ACCESS_TOKEN
