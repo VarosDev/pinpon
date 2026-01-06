@@ -13,6 +13,9 @@ public class SimulationEngine {
     private final ScheduledExecutorService scheduler;
     private volatile boolean running = true;
 
+    // Intervalle de génération d'incidents (en secondes)
+    private static final int INCIDENT_INTERVAL_SECONDS = 10;
+
     public SimulationEngine(String apiUrl) {
         this.apiClient = new ApiClient(apiUrl);
         this.eventGenerator = new EventGenerator();
@@ -21,26 +24,56 @@ public class SimulationEngine {
 
     public void start() {
         System.out.println("🚀 Démarrage du moteur de simulation...");
+        System.out.println("📍 Intervalle de génération: " + INCIDENT_INTERVAL_SECONDS + " secondes");
+
+        // Vérification de la connectivité avec l'API
+        System.out.println("🔌 Vérification de la connexion à l'API...");
+        if (apiClient.checkHealth()) {
+            System.out.println("✅ Connexion à l'API établie !");
+        } else {
+            System.out.println("⚠️ API non accessible, les requêtes pourraient échouer...");
+        }
 
         // Hook d'arrêt
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
 
-        // Tâche périodique
+        // Tâche périodique de génération d'incidents
         scheduler.scheduleAtFixedRate(() -> {
             if (!running)
                 return;
 
-            String endpoint = eventGenerator.getNextTargetEndpoint();
-            apiClient.sendGet(endpoint);
+            try {
+                // Générer un incident et l'envoyer à l'API
+                String incidentJson = eventGenerator.generateIncidentJson();
+                String endpoint = eventGenerator.getIncidentEndpoint();
+                
+                boolean success = apiClient.sendPost(endpoint, incidentJson);
+                
+                if (success) {
+                    System.out.println("📊 Total incidents générés: " + eventGenerator.getIncidentCount());
+                }
+                
+            } catch (Exception e) {
+                System.err.println("❌ Erreur lors de la génération d'incident: " + e.getMessage());
+            }
 
-        }, 0, 3, TimeUnit.SECONDS);
+        }, 0, INCIDENT_INTERVAL_SECONDS, TimeUnit.SECONDS);
     }
 
     public void stop() {
         if (running) {
-            System.out.println("\n🛑 Arrêt du moteur...");
+            System.out.println("\n🛑 Arrêt du moteur de simulation...");
+            System.out.println("📊 Nombre total d'incidents générés: " + eventGenerator.getIncidentCount());
             running = false;
             scheduler.shutdown();
+            try {
+                if (!scheduler.awaitTermination(5, TimeUnit.SECONDS)) {
+                    scheduler.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                scheduler.shutdownNow();
+            }
+            System.out.println("👋 Simulateur arrêté.");
         }
     }
 }
