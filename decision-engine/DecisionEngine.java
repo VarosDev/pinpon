@@ -98,6 +98,9 @@ public class DecisionEngine {
      * Logique métier d'assignation de véhicules
      * @param json Message JSON contenant l'id_incident
      */
+
+    // json envoyé par le broker RabbitMQ -> {"id_incident": 213}
+
     private static void attribuerVehicule(String json) {
         try {
             logger.info("Processing message: {}", json);
