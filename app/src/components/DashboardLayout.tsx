@@ -1,12 +1,15 @@
-import { ReactNode } from "react";
-import { LogOut, LayoutDashboard, Flame, Truck, BarChart3, Plus, Search, Filter, Menu, User } from "lucide-react";
+import type { ReactNode } from "react";
+import { LogOut, Flame, Plus, Search, User } from "lucide-react";
 import { useKeycloak } from "@react-keycloak/web";
 
 interface DashboardLayoutProps {
     children: ReactNode;
+    availableVehiclesCount?: number;
+    newAlertsCount?: number;
+    ongoingIncidentsCount?: number;
 }
 
-export function DashboardLayout({ children }: DashboardLayoutProps) {
+export function DashboardLayout({ children, availableVehiclesCount, newAlertsCount, ongoingIncidentsCount }: DashboardLayoutProps) {
     const { keycloak } = useKeycloak();
 
     return (
@@ -26,14 +29,18 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <div className="hidden md:flex items-center gap-8 text-xs font-medium text-slate-400">
                     <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
-                        <span className="text-slate-200">14</span> Interventions en cours
+                        <span className="text-slate-200">{newAlertsCount ?? "--"}</span> Nouvelles alertes
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-yellow-500"></span>
+                        <span className="text-slate-200">{ongoingIncidentsCount ?? "--"}</span> Incidents en cours
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-                        <span className="text-slate-200">21</span> Véhicules disponibles
+                        <span className="text-slate-200">{availableVehiclesCount ?? "--"}</span> Véhicules disponibles
                     </div>
                     <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-amber-500"></span>
+                        <span className="h-2 w-2 rounded-full bg-blue-500"></span>
                         Délai moyen: <span className="text-slate-200">03min42sec</span>
                     </div>
                 </div>

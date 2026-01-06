@@ -1,0 +1,85 @@
+export interface Incident {
+    id_incident: number;
+    description: string;
+    adresse_sinistre: string;
+    heure_appel: string;
+    id_type_incident: number;
+    statut: string;
+    latitude: number;
+    longitude: number;
+}
+
+export interface Vehicle {
+    id_vehicule: number;
+    immatriculation: string;
+    statut: string;
+    // Add other fields if necessary
+}
+
+const API_URL = 'http://localhost:8000/api';
+
+export const api = {
+    fetchIncidents: async (token: string | undefined): Promise<Incident[]> => {
+        if (!token) throw new Error("No authorization token");
+
+        const response = await fetch(`${API_URL}/incidents`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchVehicles: async (token: string | undefined): Promise<Vehicle[]> => {
+        if (!token) throw new Error("No authorization token");
+
+        const response = await fetch(`${API_URL}/vehicules?status="Disponible"`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchOngoingAlerts: async (token: string | undefined): Promise<Vehicle[]> => {
+        if (!token) throw new Error("No authorization token");
+
+        const response = await fetch(`${API_URL}/incidents?statut=En%20cours`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchNewAlerts: async (token: string | undefined): Promise<Vehicle[]> => {
+        if (!token) throw new Error("No authorization token");
+
+        const response = await fetch(`${API_URL}/incidents?statut=En%20attente`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    }
+};

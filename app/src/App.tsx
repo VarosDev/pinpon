@@ -4,6 +4,7 @@ import { Loader2, ShieldCheck, Filter } from "lucide-react"
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { Map } from '@/components/Map'
 import { IncidentList } from '@/components/IncidentList'
+import { api } from '@/services/api'
 import './App.css'
 
 function App() {
@@ -12,22 +13,39 @@ function App() {
   const [incidents, setIncidents] = useState<any>(null)
   const [isLoadingIncidents, setIsLoadingIncidents] = useState(false)
   const [apiError, setApiError] = useState<string | null>(null)
+  const [availableVehiclesCount, setAvailableVehiclesCount] = useState<number | undefined>(undefined)
+  const [newAlertsCount, setNewAlertsCount] = useState<number | undefined>(undefined)
+  const [ongoingIncidentsCount, setOngoingIncidentsCount] = useState<number | undefined>(undefined)
+
+  const fetchStats = async () => {
+    try {
+      if (!keycloak.token) return;
+
+      const [vehicles, newAlerts, ongoing] = await Promise.all([
+        api.fetchVehicles(keycloak.token),
+        api.fetchNewAlerts(keycloak.token),
+        api.fetchOngoingAlerts(keycloak.token)
+      ]);
+
+      // Assuming fetchVehicles now returns only filtered list (based on User's change)
+      // or if it returns all, we might double count.
+      // But user added ?status="Disponible" to fetchVehicles.
+      // So length is correct.
+      setAvailableVehiclesCount(vehicles.length)
+      setNewAlertsCount(newAlerts.length)
+      setOngoingIncidentsCount(ongoing.length)
+
+    } catch (error) {
+      console.error("Erreur lors de la récupération des stats:", error)
+    }
+  }
 
   const fetchIncidents = async () => {
     setIsLoadingIncidents(true)
     setApiError(null)
     try {
-      const response = await fetch('http://localhost:8000/api/incidents', {
-        headers: {
-          Authorization: `Bearer ${keycloak.token}`
-        }
-      })
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`)
-      }
-
-      const data = await response.json()
+      if (!keycloak.token) return;
+      const data = await api.fetchIncidents(keycloak.token);
       setIncidents(data)
     } catch (error: any) {
       console.error("Erreur lors de la récupération des incidents:", error)
@@ -40,9 +58,54 @@ function App() {
 
   // Initial fetch on load
   useEffect(() => {
-    if (keycloak.authenticated && !incidents) {
-      fetchIncidents();
+    if (keycloak.authenticated) {
+      if (!incidents) fetchIncidents();
+      fetchStats();
     }
+  }, [keycloak.authenticated]);
+
+  // WebSocket Connection
+  useEffect(() => {
+    if (!keycloak.authenticated) return;
+
+    let ws: WebSocket;
+    let reconnectTimeout: any;
+
+    const connect = () => {
+      ws = new WebSocket("ws://localhost:8000/ws");
+
+      ws.onopen = () => {
+        console.log("Connecté au serveur WebSocket");
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data);
+          console.log("Message WebSocket reçu:", message);
+
+          if (message.type === "UPDATE_INCIDENTS") {
+            fetchIncidents();
+            fetchStats();
+          } else if (message.type === "UPDATE_VEHICLES") {
+            fetchStats();
+          }
+        } catch (e) {
+          console.error("Erreur de traitement du message WS:", e);
+        }
+      };
+
+      ws.onclose = () => {
+        console.log("Déconnecté du serveur WebSocket, tentative de reconnexion...");
+        reconnectTimeout = setTimeout(connect, 3000);
+      };
+    };
+
+    connect();
+
+    return () => {
+      if (ws) ws.close();
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    };
   }, [keycloak.authenticated]);
 
   if (!initialized) {
@@ -95,7 +158,11 @@ function App() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      availableVehiclesCount={availableVehiclesCount}
+      newAlertsCount={newAlertsCount}
+      ongoingIncidentsCount={ongoingIncidentsCount}
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
         {/* Main Map Area */}
         <div className="lg:col-span-9 h-[60vh] lg:h-full min-h-[400px] relative">
