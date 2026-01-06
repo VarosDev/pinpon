@@ -42,7 +42,23 @@ def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db), 
     db.commit()
     db.refresh(new_incident)
     id_incident = new_incident.id_incident
-    print(id_incident)
+    event = {
+        "new_event": "true",
+        "id_incident": id_incident
+    }
+
+    try:
+        publish_to_rabbitmq(event)
+
+    except Exception as e:
+        # Log côté serveur
+        print("Erreur RabbitMQ :", e)
+
+        # Réponse HTTP claire
+        raise HTTPException(
+            status_code=503,
+            detail="Impossible de publier le message vers RabbitMQ"
+        )
     return new_incident
 
 @router.put("/{incident_id}", response_model=IncidentSchema)

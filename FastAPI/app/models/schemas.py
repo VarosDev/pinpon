@@ -90,3 +90,7 @@ class IncidentSchema(IncidentBase):
 
     class Config:
         from_attributes = True
+
+class IncidentCreateResponse(BaseModel):
+    id_incident: int
+    detail: str
