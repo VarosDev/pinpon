@@ -109,3 +109,21 @@ class VehiculeInterventionCreate(VehiculeInterventionBase):
 class VehiculeInterventionSchema(VehiculeInterventionBase):
     class Config:
         from_attributes = True
+
+class InterventionBase(BaseModel):
+    rapport_chef: str | None = None
+    description: str | None = None
+    heure_debut: datetime | None = None
+    heure_fin: datetime | None = None
+    statut: str | None = None
+    id_incident: int | None = None
+    id_priorite: int | None = None
+
+class InterventionUpdate(InterventionBase):
+    pass
+
+class InterventionSchema(InterventionBase):
+    id_intervention: int
+
+    class Config:
+        from_attributes = True
