@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, Integer
+from sqlalchemy import Column, String, Float, Integer, DateTime
 from app.database import Base
 
 class Caserne(Base):
@@ -35,3 +35,16 @@ class Brigade(Base):
     nom_equipe = Column(String(100))
     chef_equipe = Column(Integer, nullable=True)
     id_caserne = Column(Integer)
+
+class Incident(Base):
+    __tablename__ = "incident"
+
+    id_incident = Column(Integer, primary_key=True, index=True)
+    description = Column(String)
+    adresse_sinistre = Column(String(255))
+    heure_appel = Column(DateTime)
+    id_type_incident = Column(Integer)
+    statut = Column(String(50))
+    latitude = Column(Float)
+    longitude = Column(Float)
+
