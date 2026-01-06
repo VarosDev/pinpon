@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from datetime import datetime
 
 # Base schema with common attributes
 class CaserneBase(BaseModel):
@@ -65,6 +66,27 @@ class BrigadeUpdate(BrigadeBase):
 
 class BrigadeSchema(BrigadeBase):
     id_brigade: int
+
+    class Config:
+        from_attributes = True
+
+class IncidentBase(BaseModel):
+    description: str | None = None
+    adresse_sinistre: str | None = None
+    heure_appel: datetime | None = None
+    id_type_incident: int | None = None
+    statut: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+class IncidentCreate(IncidentBase):
+    pass
+
+class IncidentUpdate(IncidentBase):
+    pass
+
+class IncidentSchema(IncidentBase):
+    id_incident: int
 
     class Config:
         from_attributes = True
