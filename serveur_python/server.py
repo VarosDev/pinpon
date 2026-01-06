@@ -9,7 +9,7 @@ import os
 SERIALPORT     = "COM3"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE       = 115200
 API_URL        = os.getenv("URL_API")
-API_KEY        = os.getenv("API_KEY")
+#API_KEY        = os.getenv("API_KEY")
 
 
 # --- UART ---
@@ -38,30 +38,35 @@ def sendUARTMessage(msg):
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
     
-def sendToAPI(id, latitude, longitude):
-    
+def send_to_api(api_url, api_key, vehicle_id, latitude, longitude, timeout=5):
     payload = {
-    "id": id,
-    "latitude": latitude,
-    "longitude": longitude
-}
+        "id": vehicle_id,
+        "latitude": latitude,
+        "longitude": longitude
+    }
 
-    
+    headers = {
+        "Content-Type": "application/json",
+        #"Authorization": f"Bearer {api_key}"
+    }
+
     try:
-        response = requests.post(API_URL, json=payload, timeout=5)
-        if response.status_code == 200:
-            print("✔️ Données envoyées à l'API :", payload)
-        else:
-            print(f"Erreur API [{response.status_code}]: {response.text}")
+        response = requests.post(
+            api_url,
+            json=payload,
+            headers=headers,
+            timeout=timeout
+        )
 
-    except Exception as e:
-        print(f"Impossible d'envoyer à l'API: {e}")
-    
-    
-def input_thread():
-    while True:
-        msg = input()   # attends que tu tapes un message dans le terminal
-        sendUARTMessage(msg)
+        response.raise_for_status()
+        print("Données envoyées :", payload)
+
+        return True
+
+    except requests.exceptions.RequestException as e:
+        print("Erreur API :", e)
+        return False
+
 
 
 # --- MAIN ---
