@@ -1,5 +1,6 @@
 .env
 database/servers.json
+app/.env
 
 # Python
 __pycache__/

@@ -1,12 +1,15 @@
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-from app.routers import inventory, casernes, vehicules
+from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents
 
 app = FastAPI()
 
 app.include_router(inventory.router)
 app.include_router(casernes.router)
 app.include_router(vehicules.router)
+app.include_router(brigades.router)
+app.include_router(interventions.router)
+app.include_router(incidents.router)
 
 @app.get("/", summary="Page d'accueil", description="Renvoie un message de bienvenue")
 def root():

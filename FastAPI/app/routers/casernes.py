@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Caserne
 from app.models.schemas import CaserneSchema, CaserneCreate, CaserneUpdate
+from app.broker.rabbitmq import publish_to_rabbitmq
+
 
 router = APIRouter(
     prefix="/api/casernes",

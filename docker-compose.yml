@@ -44,8 +44,16 @@ services:
       dockerfile: Dockerfile
     container_name: qg-front
     ports:
-      - "3000:80"
+      - "3000:5173"   # tu gardes localhost:3000, mais Vite écoute 5173 dans le container
+    volumes:
+      - ./app:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - CHOKIDAR_INTERVAL=200
     restart: unless-stopped
+    networks:
+      - sdmis-network
 
   simulateur:
     build:
@@ -63,9 +71,21 @@ services:
     container_name: decision-engine
     depends_on:
       - postgres
+      - rabbitmq
     environment:
       - BACKEND_API_URL=http://fastapi:8000
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
     restart: always
+    networks:
+      - broker-api-java-network
+      - sdmis-network
 
   fastapi:
     build:
@@ -82,14 +102,34 @@ services:
     volumes:
       - ./FastAPI:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - rabbitmq
+      - postgres
     networks:
+      - broker-api-java-network
       - sdmis-network
+
+  rabbitmq:
+    image: rabbitmq:4.1.6-management-alpine
+    container_name: rabbitmq
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - broker-api-java-network
 
 volumes:
   postgres_data:
   pgadmin_data:
   keycloak-db:
-
+  rabbitmq_data:
 
 networks:
   sdmis-network:
+  broker-api-java-network:

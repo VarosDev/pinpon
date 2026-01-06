@@ -1,66 +1,143 @@
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import com.rabbitmq.client.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import config.Configuration;
+import database.DatabaseQueries;
+import models.*;
+import algorithm.VehicleAssigner;
+import http.FastApiClient;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 public class DecisionEngine {
 
-    private static final int POLL_INTERVAL_MS = 10_000; // 10 secondes
+    private static final Logger logger = LoggerFactory.getLogger(DecisionEngine.class);
+    private static final String QUEUE_NAME = Configuration.QUEUE_NAME;
+    private static final String RABBITMQ_HOST = Configuration.RABBITMQ_HOST;
+    private static final String USER = Configuration.RABBITMQ_USER;
+    private static final String PASSWORD = Configuration.RABBITMQ_PASSWORD;
 
-    public static void main(String[] args) throws InterruptedException {
-        String backendUrl = System.getenv("BACKEND_URL");
-        if (backendUrl == null || backendUrl.isBlank()) {
-            // Valeur par défaut si non fourni
-            backendUrl = "http://backend:3000";
-        }
+    public static void main(String[] args) throws Exception {
 
-        System.out.println("🧠 Decision Engine démarré");
-        System.out.println("➡️ Backend URL : " + backendUrl);
+        ConnectionFactory factory = new ConnectionFactory();
+        factory.setHost(RABBITMQ_HOST);
+        factory.setUsername(USER);
+        factory.setPassword(PASSWORD);
 
-        HttpClient client = HttpClient.newHttpClient();
+        // Utilisation de connectWithRetry pour gérer la disponibilité de RabbitMQ
+        Connection connection = connectWithRetry(factory);
+        Channel channel = connection.createChannel();
 
+        channel.queueDeclare(
+            QUEUE_NAME,
+            true,
+            false,
+            false,
+            null
+        );
+
+        // Back-pressure (1 message à la fois)
+        channel.basicQos(1);
+
+        logger.info("DecisionEngine ready, waiting for interventions...");
+
+        channel.basicConsume(
+            QUEUE_NAME,
+            false,
+            (consumerTag, delivery) -> {
+                String message = new String(
+                    delivery.getBody(),
+                    StandardCharsets.UTF_8
+                );
+
+                try {
+                    logger.info("Intervention received: {}", message);
+
+                    // Logique métier d'assignation de véhicules
+                    attribuerVehicule(message);
+
+                    // Acknowledge success
+                    channel.basicAck(
+                        delivery.getEnvelope().getDeliveryTag(),
+                        false
+                    );
+
+                } catch (Exception e) {
+                    logger.error("Error processing message: {}", message, e);
+                    // Negative acknowledge with requeue
+                    channel.basicNack(
+                        delivery.getEnvelope().getDeliveryTag(),
+                        false,
+                        true
+                    );
+                }
+            },
+            consumerTag -> {}
+        );
+    }
+
+    // ===============================
+    // Méthode pour retry si RabbitMQ n’est pas disponible
+    // ===============================
+    private static Connection connectWithRetry(ConnectionFactory factory) throws InterruptedException {
         while (true) {
             try {
-                pollBackendForDecisions(client, backendUrl);
+                logger.info("Connecting to RabbitMQ...");
+                return factory.newConnection();
             } catch (Exception e) {
-                System.err.println("❌ Erreur lors de l’appel au backend : " + e.getMessage());
+                logger.warn("RabbitMQ unavailable, retrying in 5s");
+                Thread.sleep(5000);
             }
-
-            Thread.sleep(POLL_INTERVAL_MS);
         }
     }
 
-    private static void pollBackendForDecisions(HttpClient client, String backendUrl) throws IOException, InterruptedException {
-        // À adapter à ton API : /decisions/pending est un exemple
-        String url = backendUrl + "/decisions/pending";
+    /**
+     * Logique métier d'assignation de véhicules
+     * @param json Message JSON contenant l'id_incident
+     */
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .build();
+    // json envoyé par le broker RabbitMQ -> {"id_incident": 213}
 
-        System.out.println("🔍 Check des décisions en attente...");
+    private static void attribuerVehicule(String json) {
+        try {
+            logger.info("Processing message: {}", json);
 
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            // 1. Parser le JSON
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, Object> data = mapper.readValue(json, Map.class);
 
-        int status = response.statusCode();
-        String body = response.body();
+            if (!data.containsKey("id_incident")) {
+                logger.error("Missing 'id_incident' in message: {}", json);
+                throw new IllegalArgumentException("Missing id_incident in message");
+            }
 
-        System.out.println("📥 Réponse backend (" + status + ") : " + body);
+            int idIncident = (Integer) data.get("id_incident");
+            logger.info("Processing incident ID: {}", idIncident);
 
-        if (status == 200 && body != null && !body.isBlank()) {
-            // 👉 Ici tu mettras ta logique :
-            // - parser le JSON (liste de décisions)
-            // - pour chaque décision, calculer la meilleure caserne
-            // - faire un POST /decisions/{id}/apply ou équivalent
+            // 2. Récupérer les détails de l'incident depuis la DB
+            Incident incident = DatabaseQueries.getIncidentById(idIncident);
 
-            // Pour l’instant, on se contente de log
-            System.out.println("🧮 TODO: calculer la meilleure caserne pour : " + body);
-        } else if (status == 204) {
-            System.out.println("✅ Aucune décision en attente.");
-        } else {
-            System.out.println("⚠️ Statut inattendu : " + status);
+            // 3. Valider les coordonnées
+            if (incident.latitude() == 0.0 || incident.longitude() == 0.0) {
+                logger.error("Incident {} has no coordinates", idIncident);
+                throw new IllegalStateException("Incident missing coordinates");
+            }
+
+            // 4. Exécuter l'algorithme de décision
+            DecisionResult decision = VehicleAssigner.assignVehicles(incident);
+
+            // 5. Envoyer la décision à FastAPI
+            FastApiClient.createIntervention(decision);
+
+            logger.info("Successfully processed incident {} - Assigned caserne {} with {} vehicles",
+                idIncident, decision.idCaserneChoisie(), decision.idsVehiculesAssignes().size());
+
+        } catch (Exception e) {
+            logger.error("Error in attribuerVehicule: {}", json, e);
+            throw new RuntimeException(e); // Re-throw to trigger NACK
         }
     }
 }

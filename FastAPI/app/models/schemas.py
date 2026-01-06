@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from datetime import datetime
 
 # Base schema with common attributes
 class CaserneBase(BaseModel):
@@ -29,11 +30,67 @@ class VehiculeUpdatePosition(BaseModel):
     latitude: float
     longitude: float
 
-class VehiculeSchema(BaseModel):
-    id_vehicule: int
+class VehiculeBase(BaseModel):
     immatriculation: str | None = None
+    id_type_engin: int | None = None
+    capacite: int | None = None
+    statut: str | None = None
+    km_compteur: int | None = None
+    id_caserne: int | None = None
+    id_brigade: int | None = None
     latitude: float | None = None
     longitude: float | None = None
 
+class VehiculeCreate(VehiculeBase):
+    pass
+
+class VehiculeUpdate(VehiculeBase):
+    pass
+
+class VehiculeSchema(VehiculeBase):
+    id_vehicule: int
+    
     class Config:
         from_attributes = True
+
+class BrigadeBase(BaseModel):
+    nom_equipe: str | None = None
+    chef_equipe: int | None = None
+    id_caserne: int | None = None
+
+class BrigadeCreate(BrigadeBase):
+    pass
+
+class BrigadeUpdate(BrigadeBase):
+    pass
+
+class BrigadeSchema(BrigadeBase):
+    id_brigade: int
+
+    class Config:
+        from_attributes = True
+
+class IncidentBase(BaseModel):
+    description: str | None = None
+    adresse_sinistre: str | None = None
+    heure_appel: datetime | None = None
+    id_type_incident: int | None = None
+    statut: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+class IncidentCreate(IncidentBase):
+    pass
+
+class IncidentUpdate(IncidentBase):
+    pass
+
+class IncidentSchema(IncidentBase):
+    id_incident: int
+
+    class Config:
+        from_attributes = True
+
+class IncidentCreateResponse(BaseModel):
+    id_incident: int
+    detail: str
