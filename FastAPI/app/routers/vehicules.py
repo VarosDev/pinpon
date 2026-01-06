@@ -8,7 +8,8 @@ from app.auth import get_current_user
 
 router = APIRouter(
     prefix="/api/vehicules",
-    tags=["vehicules"]
+    tags=["vehicules"],
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.get("", response_model=list[VehiculeSchema])
@@ -19,8 +20,7 @@ def get_vehicules(
     id_caserne: int | None = None,
     id_type_engin: int | None = None,
     capacite: int | None = None,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     query = db.query(Vehicule)
     
@@ -47,7 +47,7 @@ def get_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
     return vehicule
 
 @router.post("", response_model=VehiculeSchema, status_code=status.HTTP_201_CREATED)
-def create_vehicule(vehicule_in: VehiculeCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_vehicule(vehicule_in: VehiculeCreate, db: Session = Depends(get_db)):
     new_vehicule = Vehicule(**vehicule_in.model_dump())
     db.add(new_vehicule)
     db.commit()
@@ -55,7 +55,7 @@ def create_vehicule(vehicule_in: VehiculeCreate, db: Session = Depends(get_db), 
     return new_vehicule
 
 @router.put("/{vehicule_id}", response_model=VehiculeSchema)
-def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, db: Session = Depends(get_db)):
     vehicule = db.query(Vehicule).filter(Vehicule.id_vehicule == vehicule_id).first()
     if not vehicule:
         raise HTTPException(status_code=404, detail="Vehicule non trouvé")
@@ -69,7 +69,7 @@ def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, db: Session =
     return vehicule
 
 @router.delete("/{vehicule_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_vehicule(vehicule_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def delete_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
     vehicule = db.query(Vehicule).filter(Vehicule.id_vehicule == vehicule_id).first()
     if not vehicule:
         raise HTTPException(status_code=404, detail="Vehicule non trouvé")
@@ -90,7 +90,7 @@ def delete_vehicule(vehicule_id: int, db: Session = Depends(get_db), current_use
     return None
 
 @router.post("/import", status_code=status.HTTP_200_OK)
-def update_vehicules_positions(positions: List[VehiculeUpdatePosition], db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_vehicules_positions(positions: List[VehiculeUpdatePosition], db: Session = Depends(get_db)):
     processed_count = 0
     errors = []
     
