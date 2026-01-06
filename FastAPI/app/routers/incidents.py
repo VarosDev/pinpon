@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Incident
 from app.models.schemas import IncidentSchema, IncidentCreate, IncidentUpdate
+from app.auth import get_current_user
 from app.broker.rabbitmq import publish_to_rabbitmq
-
 
 router = APIRouter(
     prefix="/api/incidents",
@@ -15,7 +15,8 @@ router = APIRouter(
 def get_incidents(
     statut: str | None = None,
     id_type_incident: int | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     query = db.query(Incident)
     
@@ -35,7 +36,7 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)):
     return incident
 
 @router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED)
-def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
+def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     new_incident = Incident(**incident_in.model_dump())
     db.add(new_incident)
     db.commit()
@@ -61,7 +62,7 @@ def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
     return new_incident
 
 @router.put("/{incident_id}", response_model=IncidentSchema)
-def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session = Depends(get_db)):
+def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Incident non trouvé")
@@ -76,7 +77,7 @@ def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session =
     return incident
 
 @router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_incident(incident_id: int, db: Session = Depends(get_db)):
+def delete_incident(incident_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Incident non trouvé")

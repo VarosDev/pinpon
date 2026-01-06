@@ -4,6 +4,7 @@ from app.database import get_db
 from app.models.orm_models import Vehicule
 from app.models.schemas import VehiculeSchema, VehiculeUpdatePosition, VehiculeCreate, VehiculeUpdate
 from typing import List
+from app.auth import get_current_user
 
 router = APIRouter(
     prefix="/api/vehicules",
@@ -13,12 +14,13 @@ router = APIRouter(
 @router.get("", response_model=list[VehiculeSchema])
 def get_vehicules(
     immatriculation: str | None = None,
+    statut: str | None = None,
+    id_brigade: int | None = None,
+    id_caserne: int | None = None,
     id_type_engin: int | None = None,
     capacite: int | None = None,
-    statut: str | None = None,
-    id_caserne: int | None = None,
-    id_brigade: int | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     query = db.query(Vehicule)
     
@@ -45,7 +47,7 @@ def get_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
     return vehicule
 
 @router.post("", response_model=VehiculeSchema, status_code=status.HTTP_201_CREATED)
-def create_vehicule(vehicule_in: VehiculeCreate, db: Session = Depends(get_db)):
+def create_vehicule(vehicule_in: VehiculeCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     new_vehicule = Vehicule(**vehicule_in.model_dump())
     db.add(new_vehicule)
     db.commit()
@@ -53,7 +55,7 @@ def create_vehicule(vehicule_in: VehiculeCreate, db: Session = Depends(get_db)):
     return new_vehicule
 
 @router.put("/{vehicule_id}", response_model=VehiculeSchema)
-def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, db: Session = Depends(get_db)):
+def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     vehicule = db.query(Vehicule).filter(Vehicule.id_vehicule == vehicule_id).first()
     if not vehicule:
         raise HTTPException(status_code=404, detail="Vehicule non trouvé")
@@ -67,7 +69,7 @@ def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, db: Session =
     return vehicule
 
 @router.delete("/{vehicule_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
+def delete_vehicule(vehicule_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     vehicule = db.query(Vehicule).filter(Vehicule.id_vehicule == vehicule_id).first()
     if not vehicule:
         raise HTTPException(status_code=404, detail="Vehicule non trouvé")
@@ -88,7 +90,7 @@ def delete_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
     return None
 
 @router.post("/import", status_code=status.HTTP_200_OK)
-def update_vehicules_positions(positions: List[VehiculeUpdatePosition], db: Session = Depends(get_db)):
+def update_vehicules_positions(positions: List[VehiculeUpdatePosition], db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     processed_count = 0
     errors = []
     
