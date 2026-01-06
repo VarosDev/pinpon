@@ -4,6 +4,7 @@ from app.database import get_db
 from app.models.orm_models import Incident
 from app.models.schemas import IncidentSchema, IncidentCreate, IncidentUpdate
 from app.auth import get_current_user
+from app.broker.rabbitmq import publish_to_rabbitmq
 
 router = APIRouter(
     prefix="/api/incidents",

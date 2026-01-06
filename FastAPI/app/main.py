@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents
-from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents
 from app.broker.rabbitmq import publish_to_rabbitmq
 from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM
 import os

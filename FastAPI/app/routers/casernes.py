@@ -4,6 +4,8 @@ from app.database import get_db
 from app.models.orm_models import Caserne
 from app.models.schemas import CaserneSchema, CaserneCreate, CaserneUpdate
 from app.auth import get_current_user
+from app.broker.rabbitmq import publish_to_rabbitmq
+
 
 router = APIRouter(
     prefix="/api/casernes",
