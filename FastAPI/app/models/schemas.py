@@ -91,6 +91,19 @@ class IncidentSchema(IncidentBase):
     class Config:
         from_attributes = True
 
+class VehiculeInterventionBase(BaseModel):
+    id_vehicule: int
+    id_intervention: int
+
+class VehiculeInterventionCreate(VehiculeInterventionBase):
+    pass
+
+class VehiculeInterventionSchema(VehiculeInterventionBase):
+    class Config:
+        from_attributes = True
+
+
 class IncidentCreateResponse(BaseModel):
     id_incident: int
     detail: str
+
