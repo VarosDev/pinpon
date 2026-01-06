@@ -4,3 +4,5 @@ python-dotenv
 pika
 sqlalchemy
 psycopg2-binary
+python-keycloak
+

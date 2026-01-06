@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.database import get_db
+from app.auth import get_current_user
 from pydantic import BaseModel
 from typing import List
 from datetime import datetime
@@ -19,7 +20,7 @@ class InterventionCreate(BaseModel):
     distance_km: float
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_intervention(data: InterventionCreate, db: Session = Depends(get_db)):
+def create_intervention(data: InterventionCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Crée une intervention depuis le Decision Engine:
     1. Crée l'enregistrement Intervention
