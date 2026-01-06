@@ -3,19 +3,23 @@ import serial #py -m pip install pyserial
 import threading
 import requests
 import os
+from dotenv import load_dotenv
+from pathlib import Path
 
+env_path = Path(__file__).resolve().parent.parent / ".env"
 
+load_dotenv(dotenv_path=env_path)
 
 SERIALPORT     = "COM4"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE       = 115200
 API_URL        = os.getenv("URL_API")
 #API_KEY        = os.getenv("API_KEY")
 
+print("API_URL =", API_URL)  # debug temporaire
 
 # --- UART ---
 ser = serial.Serial()
 
-#Initialisation de la liason série
 def initUART():
     ser.port = SERIALPORT
     ser.baudrate = BAUDRATE
@@ -33,12 +37,11 @@ def initUART():
         print(f"Port série {SERIALPORT} non disponible")
         exit()
 
-#Fonction pour envoyer les messages en série
 def sendUARTMessage(msg):
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
     
-def send_to_api(api_url, api_key, vehicle_id, latitude, longitude, timeout=5):
+def send_to_api(api_url, token, vehicle_id, latitude, longitude, timeout=5):
     payload = {
         "id": vehicle_id,
         "latitude": latitude,
@@ -47,7 +50,7 @@ def send_to_api(api_url, api_key, vehicle_id, latitude, longitude, timeout=5):
 
     headers = {
         "Content-Type": "application/json",
-        #"Authorization": f"Bearer {api_key}"
+        "Authorization": f"Bearer {token}"
     }
 
     try:
@@ -66,6 +69,33 @@ def send_to_api(api_url, api_key, vehicle_id, latitude, longitude, timeout=5):
     except requests.exceptions.RequestException as e:
         print("Erreur API :", e)
         return False
+    
+def parse_gps_line(line: str):
+    """
+    Attend une ligne du type: id;lat;long
+    Retourne un dict prêt pour l'API ou None si invalide
+    """
+    try:
+        parts = line.split(";")
+        if len(parts) != 3:
+            raise ValueError("Format incorrect")
+
+        vehicle_id = parts[0].strip()
+        latitude = float(parts[1])
+        longitude = float(parts[2])
+
+        print(f"Analyse GPS: id={vehicle_id}, lat={latitude}, long={longitude}")
+        
+        return {
+            "id": vehicle_id,
+            "latitude": latitude,
+            "longitude": longitude
+        }
+
+    except ValueError as e:
+        print(f"Ligne GPS invalide: {line} ({e})")
+        return None
+
 
 def input_thread(): # pour le débug
     while True:
@@ -88,8 +118,18 @@ if __name__ == '__main__':
                 while '\n' in serial_buffer: #Attend d'avoir un \n pour considérer que la ligne est terminé
                     line, serial_buffer = serial_buffer.split('\n', 1)
                     line = line.strip()
-                    if line:
-                        print(line)
+                    
+                    if not line:
+                        continue
+                    
+                    print("Reçu via UART:", line)
+                    gps_data = parse_gps_line(line)
+                    if gps_data:
+                        send_to_api(API_URL, None, gps_data["id"], gps_data["latitude"], gps_data["longitude"])
+                        
+                    # Debug print
+                    #if line:
+                        #print(line)
             time.sleep(0.05)   #Pour éviter que le cpu est à 100% tout le temps
 
     except (KeyboardInterrupt, SystemExit):  #Traite le ctrl + c pour fermer correctement le serveur 
