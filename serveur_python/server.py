@@ -10,10 +10,16 @@ env_path = Path(__file__).resolve().parent.parent / ".env"
 
 load_dotenv(dotenv_path=env_path)
 
-SERIALPORT     = "COM4"   #Déclaration du périphérique USB (MicroBit)
-BAUDRATE       = 115200
-API_URL        = os.getenv("URL_API")
-#API_KEY        = os.getenv("API_KEY")
+SERIALPORT                      = "COM4"   #Déclaration du périphérique USB (MicroBit)
+BAUDRATE                        = 115200
+API_URL                         = os.getenv("URL_API")
+KEYCLOAK_URL                    = os.getenv('KEYCLOAK_URL')
+KEYCLOAK_REALM                  = os.getenv('KEYCLOAK_REALM')
+KEYCLOAK_SIMU_CLIENT_ID         = os.getenv("KEYCLOAK_SIMU_CLIENT_ID")
+KEYCLOAK_SIMU_CLIENT_SECRET     = os.getenv("KEYCLOAK_SIMU_CLIENT_SECRET")
+KEYCLOAK_API_LOGIN              = os.getenv("API_LOGIN")
+KEYCLOAK_API_PASSWORD           = os.getenv("API_PASSWORD")
+ACCESS_TOKEN                    = None
 
 print("API_URL =", API_URL)  # debug temporaire
 
@@ -40,6 +46,30 @@ def initUART():
 def sendUARTMessage(msg):
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
+
+def get_keycloak_token():
+    url = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token"
+
+    data = {
+        "grant_type": "password",
+        "client_id": KEYCLOAK_SIMU_CLIENT_ID,
+        "client_secret": KEYCLOAK_SIMU_CLIENT_SECRET,
+        "username": KEYCLOAK_API_LOGIN,
+        "password": KEYCLOAK_API_PASSWORD
+    }
+
+    response = requests.post(url, data=data, timeout=5)
+    response.raise_for_status()
+
+    token = response.json()["access_token"]
+    return token
+
+def get_token_cached():
+    global ACCESS_TOKEN
+    if ACCESS_TOKEN is None:
+        ACCESS_TOKEN = get_keycloak_token()
+    return ACCESS_TOKEN
+
     
 def send_to_api(api_url, token, vehicle_id, latitude, longitude, timeout=5):
     payload = {
@@ -125,7 +155,8 @@ if __name__ == '__main__':
                     print("Reçu via UART:", line)
                     gps_data = parse_gps_line(line)
                     if gps_data:
-                        send_to_api(API_URL, None, gps_data["id"], gps_data["latitude"], gps_data["longitude"])
+                        token = get_token_cached()
+                        send_to_api(API_URL, token, gps_data["id"], gps_data["latitude"], gps_data["longitude"])
                         
                     # Debug print
                     #if line:
