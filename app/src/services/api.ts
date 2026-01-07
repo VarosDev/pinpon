@@ -81,5 +81,25 @@ export const api = {
         }
 
         return await response.json();
+    },
+
+    createIncident: async (token: string | undefined, data: any): Promise<Incident> => {
+        if (!token) throw new Error("No authorization token");
+
+        const response = await fetch(`${API_URL}/incidents`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Erreur HTTP: ${response.status}`);
+        }
+
+        return await response.json();
     }
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useKeycloak } from '@react-keycloak/web'
 import { Loader2, ShieldCheck, Filter } from "lucide-react"
 import { useNavigate } from 'react-router-dom'
@@ -6,19 +6,25 @@ import { DashboardLayout } from '@/components/DashboardLayout'
 import { Map } from '@/components/Map'
 import { IncidentList } from '@/components/IncidentList'
 import { api } from '@/services/api'
+import type { Incident } from '@/services/api'
 import '../App.css'
+
+import { IncidentCreationModal } from '@/components/IncidentCreationModal'
 
 export function DashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
-    const [incidents, setIncidents] = useState<any>(null)
+    const [incidents, setIncidents] = useState<Incident[] | null>(null)
     const [isLoadingIncidents, setIsLoadingIncidents] = useState(false)
     const [apiError, setApiError] = useState<string | null>(null)
     const [availableVehiclesCount, setAvailableVehiclesCount] = useState<number | undefined>(undefined)
     const [newAlertsCount, setNewAlertsCount] = useState<number | undefined>(undefined)
     const [ongoingIncidentsCount, setOngoingIncidentsCount] = useState<number | undefined>(undefined)
 
-    const fetchStats = async () => {
+    // Modal State
+    const [isCreationModalOpen, setIsCreationModalOpen] = useState(false);
+
+    const fetchStats = useCallback(async () => {
         try {
             if (!keycloak.token) return;
 
@@ -35,25 +41,39 @@ export function DashboardPage() {
         } catch (error) {
             console.error("Erreur lors de la récupération des stats:", error)
         }
-    }
+    }, [keycloak.token]);
 
-    const fetchIncidents = async () => {
+    const fetchIncidents = useCallback(async () => {
         setIsLoadingIncidents(true)
         setApiError(null)
         try {
             if (!keycloak.token) return;
             const data = await api.fetchIncidents(keycloak.token);
             // Sort: Most recent first
-            data.sort((a: any, b: any) => new Date(b.heure_appel).getTime() - new Date(a.heure_appel).getTime());
+            data.sort((a: Incident, b: Incident) => new Date(b.heure_appel).getTime() - new Date(a.heure_appel).getTime());
             setIncidents(data)
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erreur lors de la récupération des incidents:", error)
-            setApiError(error.message || "Une erreur est survenue")
+            setApiError((error as Error).message || "Une erreur est survenue")
             setIncidents(null)
         } finally {
             setIsLoadingIncidents(false)
         }
-    }
+    }, [keycloak.token]);
+
+    const handleCreateIncident = async (data: unknown) => {
+        try {
+            await api.createIncident(keycloak.token, data);
+            // Fermer la modale
+            setIsCreationModalOpen(false);
+            // Recharger les données
+            fetchIncidents();
+            fetchStats();
+        } catch (error) {
+            console.error("Failed to create incident:", error);
+            throw error; // Re-throw to be handled by the modal
+        }
+    };
 
     // Initial fetch on load
     useEffect(() => {
@@ -61,14 +81,14 @@ export function DashboardPage() {
             if (!incidents) fetchIncidents();
             fetchStats();
         }
-    }, [keycloak.authenticated]);
+    }, [keycloak.authenticated, fetchIncidents, fetchStats, incidents]);
 
     // WebSocket Connection
     useEffect(() => {
         if (!keycloak.authenticated) return;
 
         let ws: WebSocket;
-        let reconnectTimeout: any;
+        let reconnectTimeout: ReturnType<typeof setTimeout>;
 
         const connect = () => {
             ws = new WebSocket("ws://localhost:8000/ws");
@@ -160,6 +180,7 @@ export function DashboardPage() {
             availableVehiclesCount={availableVehiclesCount}
             newAlertsCount={newAlertsCount}
             ongoingIncidentsCount={ongoingIncidentsCount}
+            onNewIncidentClick={() => setIsCreationModalOpen(true)}
         >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
                 {/* Main Map Area */}
@@ -193,6 +214,12 @@ export function DashboardPage() {
                     </button>
                 </div>
             </div>
+
+            <IncidentCreationModal
+                isOpen={isCreationModalOpen}
+                onClose={() => setIsCreationModalOpen(false)}
+                onSubmit={handleCreateIncident}
+            />
         </DashboardLayout>
     )
 }
