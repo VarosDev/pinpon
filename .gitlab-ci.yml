@@ -11,6 +11,7 @@ frontend-build-check:
   script:
     - cd app
     - npm ci
+    - npm run lint
     - npm run build
   # Cache npm pour accélérer les builds suivants
   cache:
@@ -24,9 +25,8 @@ backend-build-check:
   script:
     - cd FastAPI
     - pip install --no-cache-dir -r requirements.txt
-    # On pourrait ajouter ici des tests ou du linting
-    # - pip install pytest pylint
-    # - pylint app/
+    - pylint app/
+    - pytest
 
 simulator-build-check:
   stage: build-check

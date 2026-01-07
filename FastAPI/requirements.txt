@@ -6,4 +6,6 @@ sqlalchemy
 psycopg2-binary
 python-keycloak
 python-jose[cryptography]
-
+pylint
+pytest
+httpx
