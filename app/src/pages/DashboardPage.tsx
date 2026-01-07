@@ -207,7 +207,7 @@ export function DashboardPage() {
                     />
 
                     <button
-                        onClick={() => navigate('/incidents')}
+                        onClick={() => navigate('/qg/incidents')}
                         className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
                     >
                         Voir toutes les interventions
