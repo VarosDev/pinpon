@@ -20,7 +20,7 @@ public class SimulationEngine {
 
     // Intervalle de génération d'incidents (en secondes)
     private static final int MIN_INTERVAL_SECONDS = 10;   // 1 minute 60
-    private static final int MAX_INTERVAL_SECONDS = 15;  // 10 minutes 600 
+    private static final int MAX_INTERVAL_SECONDS = 250;  // 10 minutes 600 
     
 
     static { // Désactive la vérification des certificats SSL
