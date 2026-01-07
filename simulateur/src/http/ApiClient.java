@@ -140,12 +140,13 @@ public class ApiClient {
      * Envoie une requête GET à l'API.
      * 
      * @param path Le chemin de l'endpoint (ex: /api/casernes)
+     * @return Le corps de la réponse ou null en cas d'erreur
      */
-    public void sendGet(String path) {
-        sendGet(path, false);
+    public String sendGet(String path) {
+        return sendGet(path, false);
     }
 
-    private void sendGet(String path, boolean isRetry) {
+    private String sendGet(String path, boolean isRetry) {
         try {
             URI targetUri = URI.create(baseUrl + path);
             var requestBuilder = HttpRequest.newBuilder()
@@ -163,16 +164,17 @@ public class ApiClient {
             if (response.statusCode() == 401 && !isRetry) {
                 System.out.println("🔄 Token expiré ou invalide, tentative de reconnexion...");
                 if (login()) {
-                    sendGet(path, true); // Retry avec nouveau token
-                    return;
+                    return sendGet(path, true); // Retry avec nouveau token
                 }
             }
 
-            System.out.println(
-                    "✅ GET " + targetUri + " | Code: " + response.statusCode() + " | Body: " + response.body());
+            // System.out.println("✅ GET " + targetUri + " | Code: " +
+            // response.statusCode());
+            return response.body();
 
         } catch (Exception e) {
             System.err.println("❌ Erreur GET " + path + " : " + e.getMessage());
+            return null;
         }
     }
 
@@ -184,22 +186,17 @@ public class ApiClient {
      * @return true si la requête a réussi (code 2xx), false sinon
      */
     public boolean sendPost(String path, String jsonBody) {
-        return sendPost(path, jsonBody, false);
+        return sendPostReturnBody(path, jsonBody) != null;
     }
 
-    private boolean sendPost(String path, String jsonBody, boolean isRetry) {
+    public String sendPostReturnBody(String path, String jsonInputString) {
         try {
             URI targetUri = URI.create(baseUrl + path);
-
-            // Debug: afficher le JSON envoyé
-            System.out.println("📤 JSON envoyé: " + jsonBody);
-
             var requestBuilder = HttpRequest.newBuilder()
                     .uri(targetUri)
                     .timeout(Duration.ofSeconds(10))
-                    .header("Content-Type", "application/json; charset=UTF-8")
-                    .header("Accept", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonInputString));
 
             if (accessToken != null) {
                 requestBuilder.header("Authorization", "Bearer " + accessToken);
@@ -207,30 +204,28 @@ public class ApiClient {
 
             HttpResponse<String> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
 
-            int statusCode = response.statusCode();
-
-            // Gestion token expiré
-            if (statusCode == 401 && !isRetry) {
-                System.out.println("🔄 Token expiré ou invalide, tentative de reconnexion...");
+            if (response.statusCode() == 401) {
+                System.out.println("🔄 Token POST expiré, reconnexion...");
                 if (login()) {
-                    return sendPost(path, jsonBody, true); // Retry
+                    // Retry once
+                    requestBuilder.header("Authorization", "Bearer " + accessToken);
+                    response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                } else {
+                    return null;
                 }
             }
 
-            if (statusCode >= 200 && statusCode < 300) {
-                System.out
-                        .println("✅ POST " + targetUri + " | Code: " + statusCode + " | Response: " + response.body());
-                return true;
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                // System.out.println("✅ POST " + path + " Success: " + response.statusCode());
+                return response.body();
             } else {
-                System.err
-                        .println("⚠️ POST " + targetUri + " | Code: " + statusCode + " | Response: " + response.body());
-                return false;
+                System.err.println("❌ Erreur POST " + path + " : " + response.statusCode() + " | " + response.body());
+                return null;
             }
 
         } catch (Exception e) {
-            System.err.println("❌ Erreur POST " + path + " : " + e);
-            e.printStackTrace();
-            return false;
+            System.err.println("❌ Exception POST " + path + " : " + e.getMessage());
+            return null;
         }
     }
 

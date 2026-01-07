@@ -23,19 +23,21 @@ public class SerialService {
             System.out.println(" - " + p.getSystemPortName() + " (" + p.getDescriptivePortName() + ")");
         }
 
-        serialPort = SerialPort.getCommPort(portDescriptor);
-
-        // Configuration similaire au server.py (115200, 8, N, 1)
-        serialPort.setBaudRate(115200);
-
-        // En Java, openPort() suffit souvent, mais on peut préciser les params
-        if (serialPort.openPort()) {
-            System.out.println("✅ Port série " + portDescriptor + " ouvert avec succès.");
-            serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, 0);
-            outputStream = serialPort.getOutputStream();
-            return true;
-        } else {
-            System.err.println("❌ Impossible d'ouvrir le port série " + portDescriptor);
+        try {
+            serialPort = SerialPort.getCommPort(portDescriptor);
+            serialPort.setBaudRate(115200);
+            if (serialPort.openPort()) {
+                System.out.println("✅ Port série " + portDescriptor + " ouvert avec succès.");
+                serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, 0);
+                outputStream = serialPort.getOutputStream();
+                return true;
+            } else {
+                System.err
+                        .println("❌ Impossible d'ouvrir le port série " + portDescriptor + " (Occupé ou inexistant).");
+                return false;
+            }
+        } catch (Exception e) {
+            System.err.println("❌ Erreur critique Port Série (" + portDescriptor + ") : " + e.getMessage());
             return false;
         }
     }
