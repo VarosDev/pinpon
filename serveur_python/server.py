@@ -53,9 +53,9 @@ def sendUARTMessage(msg):
     print("UART envoyé:", msg)
 
 def get_keycloak_token():
-    token_url = (
-        f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/token"
-    )
+    global ACCESS_TOKEN
+
+    token_url = f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/token"
 
     data = {
         "grant_type": "password",
@@ -68,18 +68,17 @@ def get_keycloak_token():
     response = requests.post(token_url, data=data, verify=False)
     response.raise_for_status()
 
-    print("Token response:", response.json()["access_token"])  # Debug: Afficher la réponse complète du token
+    ACCESS_TOKEN = response.json()["access_token"]
+    print("Token généré")
 
-    return response.json()["access_token"]
-
-def get_token_cached():
+    return ACCESS_TOKEN
+    
+def send_to_api(api_url, vehicle_id, latitude, longitude, timeout=5):
     global ACCESS_TOKEN
+
     if ACCESS_TOKEN is None:
         ACCESS_TOKEN = get_keycloak_token()
-    return ACCESS_TOKEN
 
-    
-def send_to_api(api_url, token, vehicle_id, latitude, longitude, timeout=5):
     payload = {
         "id": vehicle_id,
         "latitude": latitude,
@@ -88,7 +87,7 @@ def send_to_api(api_url, token, vehicle_id, latitude, longitude, timeout=5):
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}"
+        "Authorization": f"Bearer {ACCESS_TOKEN}"
     }
 
     try:
@@ -99,9 +98,20 @@ def send_to_api(api_url, token, vehicle_id, latitude, longitude, timeout=5):
             timeout=timeout
         )
 
+        if response.status_code == 401:
+            print("Token invalide, régénération...")
+            ACCESS_TOKEN = get_keycloak_token()
+            headers["Authorization"] = f"Bearer {ACCESS_TOKEN}"
+
+            response = requests.post(
+                api_url,
+                json=payload,
+                headers=headers,
+                timeout=timeout
+            )
+
         response.raise_for_status()
         print("Données envoyées :", payload)
-
         return True
 
     except requests.exceptions.RequestException as e:
@@ -163,8 +173,7 @@ if __name__ == '__main__':
                     print("Reçu via UART:", line)
                     gps_data = parse_gps_line(line)
                     if gps_data:
-                        token = get_token_cached()
-                        send_to_api(API_URL, token, gps_data["id"], gps_data["latitude"], gps_data["longitude"])
+                        send_to_api(API_URL, gps_data["id"], gps_data["latitude"], gps_data["longitude"])
                         
                     # Debug print
                     #if line:
