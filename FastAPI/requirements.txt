@@ -1,5 +1,5 @@
 fastapi[standard]
-uvicorn[standard] 
+uvicorn[standard]
 python-dotenv
 pika
 sqlalchemy

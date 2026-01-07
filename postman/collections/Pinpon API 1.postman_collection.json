@@ -1,0 +1,261 @@
+{
+  "info": {
+    "_postman_id": "f9982a7f-dd47-40f1-80aa-2099edad15e6",
+    "name": "Pinpon API",
+    "description": "Collection de test pour l'API Pinpon (FastAPI + Keycloak)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Token (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"token\", jsonData.access_token);",
+                  "console.log(\"Token updated\");"
+                ],
+                "type": "text/javascript",
+                "id": "b4a6d245-df1f-4a74-9ef2-c33d783cf867"
+              }
+            }
+          ],
+          "id": "e2f098fe-b425-4d71-9adf-29004cdea3df",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "pinpon_frontend",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "admin",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "admin",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/pinpon/protocol/openid-connect/token",
+              "host": [
+                "{{keycloak_url}}"
+              ],
+              "path": [
+                "realms",
+                "pinpon",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "ce0f6330-0f79-4b68-98f1-91b32be5b2b5"
+    },
+    {
+      "name": "Interventions",
+      "item": [
+        {
+          "name": "List Interventions",
+          "id": "e371ff74-b936-49f5-8ba8-819cadf2fe6d",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/interventions?statut=En cours",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interventions"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "En cours",
+                  "description": "Filtrer par statut"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Intervention",
+          "id": "ab47551b-a10a-4a16-800f-3297cf8540ef",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/interventions/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interventions",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Intervention (Auto)",
+          "id": "47f3303d-dbc4-4b79-8432-2ae2aa0c3948",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_incident\": 1,\n  \"id_caserne\": 1,\n  \"vehicule_ids\": [1, 2],\n  \"score\": 95.5,\n  \"distance_km\": 1.2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/interventions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interventions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Intervention",
+          "id": "8ca3c4ab-800f-412a-91c7-ea635469ceed",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"Terminé\",\n  \"rapport_chef\": \"Rapport final: tout s'est bien passé.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/interventions/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interventions",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Intervention",
+          "id": "240c4936-fa97-4ced-883a-0fbcbbf12144",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/interventions/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interventions",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "8eab694f-e027-474c-bb5a-5d5a5d9d777b"
+    }
+  ],
+  "variable": [
+    {
+      "id": "130a1739-861d-41b0-a6ec-5a274f0dddea",
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "id": "c6ce031f-564c-4853-bd2f-c1aa88188bdd",
+      "key": "keycloak_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "id": "917ce5d7-e699-49da-abd4-e18d510d1f84",
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

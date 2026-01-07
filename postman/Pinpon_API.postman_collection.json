@@ -1,122 +1,73 @@
 {
     "info": {
-        "_postman_id": "8b5d3a2e-1234-4567-8901-abcdef123456",
+        "_postman_id": "c71e2230-0b6c-482a-9e1a-1a2b3c4d5e6f",
         "name": "Pinpon API",
-        "description": "Collection de tests complète pour l'API Pinpon",
+        "description": "Collection de test pour l'API Pinpon (FastAPI + Keycloak)",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
         {
-            "name": "Casernes",
+            "name": "Auth",
             "item": [
                 {
-                    "name": "Lister les casernes",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/casernes",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "casernes"
-                            ]
+                    "name": "Get Token (Admin)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "pm.environment.set(\"token\", jsonData.access_token);",
+                                    "console.log(\"Token updated\");"
+                                ],
+                                "type": "text/javascript"
+                            }
                         }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Créer une caserne",
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
                             {
                                 "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
+                                "value": "application/x-www-form-urlencoded"
                             }
                         ],
                         "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nom_caserne\": \"Caserne Test\",\n  \"adresse\": \"123 Rue Test\",\n  \"ville\": \"Testville\",\n  \"code_postal\": \"12345\",\n  \"latitude\": 45.0,\n  \"longitude\": 4.0\n}"
+                            "mode": "urlencoded",
+                            "urlencoded": [
+                                {
+                                    "key": "grant_type",
+                                    "value": "password",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "client_id",
+                                    "value": "pinpon_frontend",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "username",
+                                    "value": "admin",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password",
+                                    "value": "admin",
+                                    "type": "text"
+                                }
+                            ]
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/casernes",
+                            "raw": "{{keycloak_url}}/realms/pinpon/protocol/openid-connect/token",
                             "host": [
-                                "{{base_url}}"
+                                "{{keycloak_url}}"
                             ],
                             "path": [
-                                "api",
-                                "casernes"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Récupérer une caserne",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/casernes/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "casernes",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Mettre à jour une caserne",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nom_caserne\": \"Caserne Test Updated\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/casernes/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "casernes",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Supprimer une caserne",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/casernes/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "casernes",
-                                "1"
+                                "realms",
+                                "pinpon",
+                                "protocol",
+                                "openid-connect",
+                                "token"
                             ]
                         }
                     },
@@ -125,78 +76,74 @@
             ]
         },
         {
-            "name": "Brigades",
+            "name": "Interventions",
             "item": [
                 {
-                    "name": "Lister les brigades",
+                    "name": "List Interventions",
                     "request": {
                         "method": "GET",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{base_url}}/api/brigades",
+                            "raw": "{{base_url}}/api/interventions?statut=En cours",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "brigades"
+                                "interventions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "statut",
+                                    "value": "En cours",
+                                    "description": "Filtrer par statut"
+                                }
                             ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Créer une brigade",
+                    "name": "Get Intervention",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/interventions/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "interventions",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Create Intervention (Auto)",
                     "request": {
                         "method": "POST",
                         "header": [
                             {
-                                "key": "Content-Type",
-                                "value": "application/json",
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
                                 "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nom_equipe\": \"Brigade Alpha\",\n  \"id_caserne\": 1\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/brigades",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "brigades"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Récupérer une brigade",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/brigades/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "brigades",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Mettre à jour une brigade",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
+                            },
                             {
                                 "key": "Content-Type",
                                 "value": "application/json",
@@ -205,375 +152,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"nom_equipe\": \"Brigade Beta\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/brigades/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "brigades",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Supprimer une brigade",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/brigades/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "brigades",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                }
-            ]
-        },
-        {
-            "name": "Vehicules",
-            "item": [
-                {
-                    "name": "Lister les véhicules",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicules",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicules"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Créer un véhicule",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"immatriculation\": \"AA-123-BB\",\n  \"id_type_engin\": 1,\n  \"capacite\": 4,\n  \"statut\": \"Disponible\",\n  \"km_compteur\": 1000,\n  \"id_caserne\": 1,\n  \"id_brigade\": 1,\n  \"latitude\": 45.0,\n  \"longitude\": 4.0\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicules",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicules"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Récupérer un véhicule",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicules/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicules",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Mettre à jour un véhicule",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"statut\": \"En maintenance\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicules/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicules",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Supprimer un véhicule",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicules/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicules",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Importer des positions",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "[\n  {\n    \"id_vehicule\": 1,\n    \"latitude\": 45.1,\n    \"longitude\": 4.1\n  }\n]"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicules/import",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicules",
-                                "import"
-                            ]
-                        }
-                    },
-                    "response": []
-                }
-            ]
-        },
-        {
-            "name": "Inventory",
-            "item": [
-                {
-                    "name": "Récupérer statut inventaire",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/inventory/medical_kit",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "inventory",
-                                "medical_kit"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Mettre à jour inventaire",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"item_name\": \"medical_kit\",\n  \"quantity\": 50\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/inventory",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "inventory"
-                            ]
-                        }
-                    },
-                    "response": []
-                }
-            ]
-        },
-        {
-            "name": "Incidents",
-            "item": [
-                {
-                    "name": "Lister les incidents",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/incidents",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "incidents"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Créer un incident",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"description\": \"Feu de poubelle\",\n  \"adresse_sinistre\": \"10 Rue de la République\",\n  \"heure_appel\": \"2024-01-20T10:00:00\",\n  \"id_type_incident\": 1,\n  \"statut\": \"En cours\",\n  \"latitude\": 45.75,\n  \"longitude\": 4.85\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/incidents",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "incidents"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Récupérer un incident",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/incidents/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "incidents",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Mettre à jour un incident",
-                    "request": {
-                        "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"statut\": \"Terminé\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/incidents/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "incidents",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Supprimer un incident",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/incidents/1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "incidents",
-                                "1"
-                            ]
-                        }
-                    },
-                    "response": []
-                }
-            ]
-        },
-        {
-            "name": "Interventions (Decision Engine)",
-            "item": [
-                {
-                    "name": "Créer une intervention",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"id_incident\": 1,\n  \"id_caserne\": 1,\n  \"vehicule_ids\": [1, 2],\n  \"score\": 95.5,\n  \"distance_km\": 2.5\n}"
+                            "raw": "{\n  \"id_incident\": 1,\n  \"id_caserne\": 1,\n  \"vehicule_ids\": [1, 2],\n  \"score\": 95.5,\n  \"distance_km\": 1.2\n}"
                         },
                         "url": {
                             "raw": "{{base_url}}/api/interventions",
@@ -587,17 +166,17 @@
                         }
                     },
                     "response": []
-                }
-            ]
-        },
-        {
-            "name": "Vehicule-Interventions",
-            "item": [
+                },
                 {
-                    "name": "Engager un véhicule",
+                    "name": "Update Intervention",
                     "request": {
-                        "method": "POST",
+                        "method": "PUT",
                         "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            },
                             {
                                 "key": "Content-Type",
                                 "value": "application/json",
@@ -606,60 +185,41 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"id_vehicule\": 1,\n  \"id_intervention\": 1\n}"
+                            "raw": "{\n  \"statut\": \"Terminé\",\n  \"rapport_chef\": \"Rapport final: tout s'est bien passé.\"\n}"
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/vehicule-interventions",
+                            "raw": "{{base_url}}/api/interventions/1",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "vehicule-interventions"
+                                "interventions",
+                                "1"
                             ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Lister les engagements",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/vehicule-interventions?id_intervention=1",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "vehicule-interventions"
-                            ],
-                            "query": [
-                                {
-                                    "key": "id_intervention",
-                                    "value": "1",
-                                    "description": "Filtrer par intervention"
-                                }
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Désengager un véhicule",
+                    "name": "Delete Intervention",
                     "request": {
                         "method": "DELETE",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{base_url}}/api/vehicule-interventions/1/1",
+                            "raw": "{{base_url}}/api/interventions/1",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "vehicule-interventions",
-                                "1",
+                                "interventions",
                                 "1"
                             ]
                         }
@@ -672,7 +232,17 @@
     "variable": [
         {
             "key": "base_url",
-            "value": "http://127.0.0.1:8000",
+            "value": "http://localhost:8000",
+            "type": "string"
+        },
+        {
+            "key": "keycloak_url",
+            "value": "http://localhost:8080",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "",
             "type": "string"
         }
     ]
