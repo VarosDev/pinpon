@@ -73,17 +73,17 @@ def get_keycloak_token():
 
     return ACCESS_TOKEN
     
-def send_to_api(api_url, vehicle_id, latitude, longitude, timeout=5):
+def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
     global ACCESS_TOKEN
 
     if ACCESS_TOKEN is None:
         ACCESS_TOKEN = get_keycloak_token()
 
-    payload = {
-        "id": vehicle_id,
+    payload = [{
+        "id_vehicule": id_vehicule,
         "latitude": latitude,
-        "longitude": longitude
-    }
+        "longitude": longitude   
+    }]
 
     headers = {
         "Content-Type": "application/json",
@@ -128,14 +128,14 @@ def parse_gps_line(line: str):
         if len(parts) != 3:
             raise ValueError("Format incorrect")
 
-        vehicle_id = parts[0].strip()
+        id_vehicule = int(parts[0].strip())
         latitude = float(parts[1])
         longitude = float(parts[2])
 
-        print(f"Analyse GPS: id={vehicle_id}, lat={latitude}, long={longitude}")
+        print(f"Analyse GPS: id_vehicule={id_vehicule}, lat={latitude}, long={longitude}")
         
         return {
-            "id": vehicle_id,
+            "id_vehicule": id_vehicule,
             "latitude": latitude,
             "longitude": longitude
         }
@@ -173,7 +173,7 @@ if __name__ == '__main__':
                     print("Reçu via UART:", line)
                     gps_data = parse_gps_line(line)
                     if gps_data:
-                        send_to_api(API_URL, gps_data["id"], gps_data["latitude"], gps_data["longitude"])
+                        send_to_api(API_URL, gps_data["id_vehicule"], gps_data["latitude"], gps_data["longitude"])
                         
                     # Debug print
                     #if line:
