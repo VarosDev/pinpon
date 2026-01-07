@@ -86,18 +86,12 @@ def delete_vehicule(vehicule_id: int, background_tasks: BackgroundTasks, db: Ses
     if not vehicule:
         raise HTTPException(status_code=404, detail="Vehicule non trouvé")
     
-    try:
-        db.delete(vehicule)
-        db.commit()
-    except Exception as e:
-        db.rollback()
-        # Check if it's an integrity error (could refine this check)
-        if "foreign key constraint" in str(e).lower() or "integrityerror" in str(type(e)).lower():
-             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Impossible de supprimer ce véhicule car il est lié à d'autres données (interventions)."
-            )
-        raise e
+    from app.utils import safe_delete_entity
+    safe_delete_entity(
+        db,
+        vehicule,
+        "Impossible de supprimer ce véhicule car il est lié à d'autres données (interventions)."
+    )
     
     background_tasks.add_task(manager.broadcast, {"type": "UPDATE_VEHICLES"})
     return None

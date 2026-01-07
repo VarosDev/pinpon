@@ -54,7 +54,7 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
             f"Intervention automatique - Caserne {data.id_caserne} "
             f"(distance: {data.distance_km:.2f} km, score: {data.score:.2f})"
         )
-        
+
         result = db.execute(
             text("""
             INSERT INTO Intervention
@@ -76,7 +76,9 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
         for vehicule_id in data.vehicule_ids:
             # Créer la liaison Vehicule_Intervention
             db.execute(
-                text("INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES (:v, :i)"),
+                text(
+                    "INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES (:v, :i)"
+                ),
                 {"v": vehicule_id, "i": id_intervention}
             )
 
@@ -129,7 +131,9 @@ def get_intervention(intervention_id: int, db: Session = Depends(get_db)):
     """
     Récupère une intervention spécifique par son ID.
     """
-    intervention = db.query(Intervention).filter(Intervention.id_intervention == intervention_id).first()
+    intervention = db.query(Intervention).filter(
+        Intervention.id_intervention == intervention_id
+    ).first()
     if not intervention:
         raise HTTPException(status_code=404, detail="Intervention non trouvée")
     return intervention
