@@ -12,20 +12,20 @@ load_dotenv(dotenv_path=env_path)
 
 SERIALPORT                      = "COM4"   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE                        = 115200
-API_URL                         = os.getenv("URL_API")
+API_URL                         = os.getenv("API_GPS")
 ACCESS_TOKEN                    = None
 
 KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")
 
-REALM = os.getenv("REALM")
+REALM = os.getenv("KEYCLOAK_REALM")
 
-CLIENT_ID = os.getenv("CLIENT_ID")
+CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 
-CLIENT_SECRET = os.getenv("CLIENT_SECRET")
+CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 
-USERNAME_KEYCLOAK = os.getenv("USERNAME_KEYCLOAK")
+USERNAME_KEYCLOAK = os.getenv("KEYCLOAK_PYTHON_USER")
 
-PASSWORD = os.getenv("PASSWORD")
+PASSWORD = os.getenv("KEYCLOAK_PYTHON_PASSWORD")
 
 
 # --- UART ---
