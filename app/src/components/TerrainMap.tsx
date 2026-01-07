@@ -4,6 +4,8 @@ import L from "leaflet";
 import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 
+import type { Incident } from "../services/api";
+
 // Fix icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -13,7 +15,7 @@ L.Icon.Default.mergeOptions({
 });
 
 interface TerrainMapProps {
-    incident: any;
+    incident: Incident | null;
 }
 
 // Component to recurse and fit bounds or fly to

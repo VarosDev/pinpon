@@ -83,13 +83,28 @@ export const api = {
         return await response.json();
     },
 
-    createIncident: async (token: string | undefined, data: any): Promise<Incident> => {
+    createIncident: async (token: string | undefined, data: unknown): Promise<Incident> => {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents`, {
             method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Erreur HTTP: ${response.status}`);
+        }
+
+        return await response.json();
+    },
 
     fetchVehicleInterventions: async (token: string, vehiculeId: number) => {
+        if (!token) throw new Error("No authorization token");
         const response = await fetch(`${API_URL}/vehicule-interventions?id_vehicule=${vehiculeId}`, {
             headers: {
                 Authorization: `Bearer ${token}`
@@ -101,13 +116,12 @@ export const api = {
         }
 
         return await response.json();
-        return await response.json();
     },
 
-    updateIncident: async (token: string, incidentId: number, data: any) => {
+    updateIncident: async (token: string, incidentId: number, data: unknown) => {
+        if (!token) throw new Error("No authorization token");
         const response = await fetch(`${API_URL}/incidents/${incidentId}`, {
             method: 'PUT',
-
             headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`
@@ -118,13 +132,13 @@ export const api = {
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.detail || `Erreur HTTP: ${response.status}`);
-            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
         }
 
         return await response.json();
     },
 
     fetchVehiclesOnIncident: async (token: string, incidentId: number) => {
+        if (!token) throw new Error("No authorization token");
         const response = await fetch(`${API_URL}/vehicule-interventions?id_intervention=${incidentId}`, {
             headers: {
                 Authorization: `Bearer ${token}`

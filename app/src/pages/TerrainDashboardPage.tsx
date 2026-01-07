@@ -3,14 +3,14 @@ import { useKeycloak } from '@react-keycloak/web'
 import { Loader2, AlertTriangle, MapPin, Navigation, Siren, Activity, Clock, Crosshair, Truck } from "lucide-react"
 import { useNavigate } from 'react-router-dom'
 import { TerrainMap } from '@/components/TerrainMap'
-import { api } from '@/services/api'
+import { api, type Incident } from '@/services/api'
 
 export function TerrainDashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
     const [vehiculeId, setVehiculeId] = useState<number | null>(null)
-    const [assignments, setAssignments] = useState<any[]>([])
-    const [currentIncident, setCurrentIncident] = useState<any>(null)
+    const [assignments, setAssignments] = useState<unknown[]>([])
+    const [currentIncident, setCurrentIncident] = useState<Incident | null>(null)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -44,12 +44,12 @@ export function TerrainDashboardPage() {
                     // Assuming one active assignment per vehicle for simplicity, or taking the last one
                     const latestAssignment = assignmentData[assignmentData.length - 1];
                     const incidents = await api.fetchIncidents(keycloak.token);
-                    const incident = incidents.find((i: any) => i.id_incident === latestAssignment.id_intervention);
-                    setCurrentIncident(incident);
+                    const incident = incidents.find((i: Incident) => i.id_incident === latestAssignment.id_intervention);
+                    setCurrentIncident(incident || null);
                 } else {
                     setCurrentIncident(null);
                 }
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error(err);
                 setError("Impossible de charger les données opérationnelles.");
             } finally {
