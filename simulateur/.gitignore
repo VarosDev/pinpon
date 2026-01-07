@@ -1,0 +1,18 @@
+# Fichiers compilés Java
+*.class
+out/
+
+# Fichiers de test compilés
+TestLocationService.class
+TestIncidentGeneration.class
+TestAddressMatch.class
+TestRealMatch.class
+
+# Fichiers temporaires
+*.log
+*.tmp
+
+# IDE
+.idea/
+.vscode/
+*.iml
