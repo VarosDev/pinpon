@@ -91,18 +91,122 @@ public class ApiClient {
             HttpResponse<String> response =
                     client.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if (response.statusCode() != 200) {
-                System.err.println("Keycloak auth failed:");
-                System.err.println(response.body());
-                return false;
+            if (response.statusCode() == 200) {
+                // Parsing très basique du JSON pour récupérer access_token
+                String body = response.body();
+                String tokenMarker = "\"access_token\":\"";
+                int start = body.indexOf(tokenMarker);
+                if (start != -1) {
+                    start += tokenMarker.length();
+                    int end = body.indexOf("\"", start);
+                    this.accessToken = body.substring(start, end);
+                    System.out.println("✅ Authentification Keycloak réussie !");
+                    return true;
+                }
+            }
+
+            System.err.println("❌ Échec authentification Keycloak: " + response.statusCode() + " " + response.body());
+            return false;
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur connexion Keycloak: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Envoie une requête GET à l'API.
+     * 
+     * @param path Le chemin de l'endpoint (ex: /api/casernes)
+     * @return Le corps de la réponse ou null en cas d'erreur
+     */
+    public String sendGet(String path) {
+        return sendGet(path, false);
+    }
+
+    private String sendGet(String path, boolean isRetry) {
+        try {
+            URI targetUri = URI.create(baseUrl + path);
+            var requestBuilder = HttpRequest.newBuilder()
+                    .uri(targetUri)
+                    .timeout(Duration.ofSeconds(10))
+                    .GET();
+
+            if (accessToken != null) {
+                requestBuilder.header("Authorization", "Bearer " + accessToken);
+            }
+
+            HttpResponse<String> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            // Gestion token expiré
+            if (response.statusCode() == 401 && !isRetry) {
+                System.out.println("🔄 Token expiré ou invalide, tentative de reconnexion...");
+                if (login()) {
+                    return sendGet(path, true); // Retry avec nouveau token
+                }
+            }
+
+            // System.out.println("✅ GET " + targetUri + " | Code: " +
+            // response.statusCode());
+            return response.body();
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur GET " + path + " : " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Envoie une requête POST avec un body JSON à l'API.
+     * 
+     * @param path     Le chemin de l'endpoint (ex: /api/incidents)
+     * @param jsonBody Le corps de la requête en JSON
+     * @return true si la requête a réussi (code 2xx), false sinon
+     */
+    public boolean sendPost(String path, String jsonBody) {
+        return sendPostReturnBody(path, jsonBody) != null;
+    }
+
+    public String sendPostReturnBody(String path, String jsonInputString) {
+        try {
+            URI targetUri = URI.create(baseUrl + path);
+            var requestBuilder = HttpRequest.newBuilder()
+                    .uri(targetUri)
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonInputString));
+
+            if (accessToken != null) {
+                requestBuilder.header("Authorization", "Bearer " + accessToken);
+            }
+
+            HttpResponse<String> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 401) {
+                System.out.println("🔄 Token POST expiré, reconnexion...");
+                if (login()) {
+                    // Retry once
+                    requestBuilder.header("Authorization", "Bearer " + accessToken);
+                    response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                } else {
+                    return null;
+                }
+            }
+
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                // System.out.println("✅ POST " + path + " Success: " + response.statusCode());
+                return response.body();
+            } else {
+                System.err.println("❌ Erreur POST " + path + " : " + response.statusCode() + " | " + response.body());
+                return null;
             }
 
             this.accessToken = extractAccessToken(response.body());
             return true;
 
         } catch (Exception e) {
-            System.err.println("Erreur connexion Keycloak: " + e.getMessage());
-            return false;
+            System.err.println("❌ Exception POST " + path + " : " + e.getMessage());
+            return null;
         }
     }
 
