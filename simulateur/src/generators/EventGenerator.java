@@ -1,5 +1,8 @@
 package generators;
 
+import services.LocationService;
+import services.LocationService.Location;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -12,7 +15,16 @@ import java.util.Random;
 public class EventGenerator {
 
     private final Random random = new Random();
+    private final LocationService locationService;
     private int incidentCount = 0;
+
+    /**
+     * Constructeur du générateur d'événements.
+     * @param locationService Le service de localisation pour obtenir des coordonnées réalistes
+     */
+    public EventGenerator(LocationService locationService) {
+        this.locationService = locationService;
+    }
 
     // Types d'incidents disponibles (correspondant à la table Type_incident)
     private static final int[] TYPE_INCIDENT_IDS = {1, 2, 3, 4, 5, 6, 7};
@@ -23,7 +35,7 @@ public class EventGenerator {
         // SAP - Secours à personnes (id=1)
         {"Personne inconsciente", "Malaise cardiaque", "Chute d'une personne âgée", "Difficultés respiratoires", "Personne blessée"},
         // AVP - Accident (id=2)
-        {"Accident de la route avec blessés", "Collision entre deux véhicules", "Renversement d'un piéton", "Accident de moto", "Carambolage sur autoroute"},
+        {"Accident de la route avec blessés", "Collision entre deux véhicules", "Renversement d'un piéton", "Accident de moto", "Carambolage sur route"},
         // INC - Incendies (id=3)
         {"Feu d'appartement", "Incendie dans un entrepôt", "Feu de véhicule", "Incendie dans un immeuble", "Feu de poubelles"},
         // TECH - Risques technologiques (id=4)
@@ -35,31 +47,6 @@ public class EventGenerator {
         // ENV - Environnement (id=7)
         {"Arbre tombé sur la chaussée", "Nid de guêpes à détruire", "Pollution de cours d'eau", "Dégâts dus à la tempête"}
     };
-
-    // Adresses dans Lyon
-    private static final String[] ADRESSES = {
-        "Place Bellecour, Lyon 2ème",
-        "Rue de la République, Lyon 1er",
-        "Boulevard des Belges, Lyon 6ème",
-        "Avenue Jean Jaurès, Lyon 7ème",
-        "Rue Paul Bert, Lyon 3ème",
-        "Place des Terreaux, Lyon 1er",
-        "Quai du Rhône, Lyon 2ème",
-        "Rue Garibaldi, Lyon 3ème",
-        "Avenue Berthelot, Lyon 7ème",
-        "Rue de la Part-Dieu, Lyon 3ème",
-        "Place Carnot, Lyon 2ème",
-        "Rue Victor Hugo, Lyon 2ème",
-        "Boulevard de la Croix-Rousse, Lyon 4ème",
-        "Avenue des Frères Lumière, Lyon 8ème",
-        "Rue de Marseille, Lyon 7ème"
-    };
-
-    // Zone de Lyon (latitude/longitude)
-    private static final double LAT_MIN = 45.72;
-    private static final double LAT_MAX = 45.80;
-    private static final double LON_MIN = 4.79;
-    private static final double LON_MAX = 4.90;
 
     private static final String[] STATUTS = {"En attente", "En cours", "Signalé"};
 
@@ -79,12 +66,11 @@ public class EventGenerator {
         String[] descriptionsForType = DESCRIPTIONS[typeIndex];
         String description = descriptionsForType[random.nextInt(descriptionsForType.length)];
 
-        // Choisir une adresse aléatoire
-        String adresse = ADRESSES[random.nextInt(ADRESSES.length)];
-
-        // Générer des coordonnées aléatoires dans Lyon
-        double latitude = LAT_MIN + (LAT_MAX - LAT_MIN) * random.nextDouble();
-        double longitude = LON_MIN + (LON_MAX - LON_MIN) * random.nextDouble();
+        // Obtenir une localisation réaliste selon le type d'incident
+        Location location = locationService.getRandomLocation(typeIncidentId);
+        String adresse = location.address;
+        double latitude = location.latitude;
+        double longitude = location.longitude;
 
         // Heure actuelle
         String heureAppel = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);

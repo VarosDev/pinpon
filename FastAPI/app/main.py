@@ -3,8 +3,10 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents, vehicule_interventions
 from app.broker.rabbitmq import publish_to_rabbitmq
-from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM
+from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM, get_current_user
 import os
+from app.websocket_manager import manager
+from fastapi import WebSocket
 
 app = FastAPI(
     swagger_ui_init_oauth={
@@ -33,6 +35,18 @@ app.include_router(brigades.router)
 app.include_router(interventions.router)
 app.include_router(incidents.router)
 app.include_router(vehicule_interventions.router)
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            # Keep connection alive, maybe wait for messages if needed
+            # For now just a simple echo or heartbeat could be done, 
+            # but usually we just wait for disconnection.
+            await websocket.receive_text()
+    except Exception:
+        manager.disconnect(websocket)
 
 @app.get("/", summary="Page d'accueil", description="Renvoie un message de bienvenue")
 def root():

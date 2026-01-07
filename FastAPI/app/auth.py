@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from keycloak import KeycloakOpenID
 from dotenv import load_dotenv
+from jose import jwt
 
 load_dotenv()
 
@@ -10,8 +11,8 @@ load_dotenv()
 # Le frontend utilise VITE_KEYCLOAK_URL, on attend KEYCLOAK_URL côté backend
 KEYCLOAK_URL = os.getenv("KEYCLOAK_URL", "https://51.91.76.231/")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "pinpon")
-KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "pinpon_frontend")
-KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "") # Optionnel si public
+KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "pinpon_backend")
+KEYCLOAK_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET", "68fz7dlLdyxzRX7n2od1E60UjjapCgja") # Optionnel si public
 
 # Configuration de KeycloakOpenID
 keycloak_openid = KeycloakOpenID(
@@ -26,10 +27,6 @@ keycloak_openid = KeycloakOpenID(
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl=f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token"
 )
-
-from jose import jwt
-
-# ... imports ...
 
 def get_current_user(token: str = Depends(oauth2_scheme)):
     try:
@@ -51,7 +48,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
             options=options
         )
         # Debug: Afficher tout le contenu du token pour comprendre où sont les rôles
-        print(f"🔍 DEBUG Token Content: {token_info}")
+        print(f"DEBUG Token Content: {token_info}")
         return token_info
         
     except Exception as e:

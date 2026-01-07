@@ -146,6 +146,7 @@ public class ApiClient {
      * @throws Exception si la requête échoue
      */
     public String post(String path, String jsonBody) throws Exception {
+        boolean errorcode = false;
         URI targetUri = URI.create(baseUrl + path);
         URL url = new URL(targetUri.toString());
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -168,7 +169,9 @@ public class ApiClient {
             os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
         }
 
-        // 🔑 TOUJOURS lire le code en premier
+
+
+        // TOUJOURS lire le code en premier
         int code = conn.getResponseCode();
         System.out.println("Code de réponse : " + code);
 

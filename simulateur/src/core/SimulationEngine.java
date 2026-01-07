@@ -3,7 +3,9 @@ package core;
 import generators.EventGenerator;
 import http.ApiClient;
 import javax.net.ssl.HttpsURLConnection;
+import services.LocationService;
 
+import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -11,11 +13,14 @@ import java.util.concurrent.TimeUnit;
 public class SimulationEngine {
     private final ApiClient apiClient;
     private final EventGenerator eventGenerator;
+    private final LocationService locationService;
     private final ScheduledExecutorService scheduler;
+    private final Random random = new Random();
     private volatile boolean running = true;
 
     // Intervalle de génération d'incidents (en secondes)
-    private static final int INCIDENT_INTERVAL_SECONDS = 10;
+    private static final int MIN_INTERVAL_SECONDS = 10;   // 1 minute 60
+    private static final int MAX_INTERVAL_SECONDS = 250;  // 10 minutes 600 
 
     static { // Désactive la vérification des certificats SSL
         HttpsURLConnection.setDefaultHostnameVerifier(
@@ -27,8 +32,20 @@ public class SimulationEngine {
             String kcClientId, String kcClientSecret) {
 
         this.apiClient = new ApiClient(apiUrl, kcUrl, kcRealm, kcUser, kcPassword, kcClientId, kcClientSecret);
-        this.eventGenerator = new EventGenerator(); // ✅ initialisation
-        this.scheduler = Executors.newSingleThreadScheduledExecutor(); // ✅ initialisation
+
+        // Initialiser le service de localisation
+        this.locationService = new LocationService();
+
+        // Créer le générateur d'événements avec le service de localisation
+        this.eventGenerator = new EventGenerator(locationService);
+        this.scheduler = Executors.newSingleThreadScheduledExecutor();
+    }
+
+    /**
+     * Génère un délai aléatoire entre MIN et MAX secondes.
+     */
+    private int getRandomDelay() {
+        return MIN_INTERVAL_SECONDS + random.nextInt(MAX_INTERVAL_SECONDS - MIN_INTERVAL_SECONDS + 1);
     }
 
     public void start() {
@@ -64,10 +81,22 @@ public class SimulationEngine {
         // Hook d'arrêt
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
 
-        // Tâche périodique de génération d'incidents
-        scheduler.scheduleAtFixedRate(() -> {
-            if (!running)
-                return;
+        // Planifier le premier incident
+        System.out.println("\n⏱️ Démarrage de la génération d'incidents...");
+        scheduleNextIncident();
+    }
+
+    /**
+     * Planifie le prochain incident avec un délai aléatoire.
+     */
+    private void scheduleNextIncident() {
+        if (!running) return;
+
+        int delay = getRandomDelay();
+        System.out.println("⏱️ Prochain incident dans " + delay + " secondes (" + (delay / 60) + " min " + (delay % 60) + " sec)");
+
+        scheduler.schedule(() -> {
+            if (!running) return;
 
             try {
                 String incidentJson = eventGenerator.generateIncidentJson();
@@ -83,7 +112,10 @@ public class SimulationEngine {
                 System.err.println("Erreur lors de la génération d'incident: " + e.getMessage());
             }
 
-        }, 0, INCIDENT_INTERVAL_SECONDS, TimeUnit.SECONDS);
+            // Planifier le prochain incident
+            scheduleNextIncident();
+
+        }, delay, TimeUnit.SECONDS);
     }
 
     public void stop() {

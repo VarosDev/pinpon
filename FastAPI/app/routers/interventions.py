@@ -1,18 +1,19 @@
+"""
+Module pour la gestion des interventions.
+Contient les routes API pour créer, lire, mettre à jour et supprimer des interventions.
+"""
+from datetime import datetime
+from typing import List
+
 from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from pydantic import BaseModel
+
 from app.database import get_db
 from app.auth import get_current_user
-from pydantic import BaseModel
-from typing import List
-from datetime import datetime
-
-"""
-APIRouter → créer un groupe de routes pour les interventions avec un préfixe commun /api/interventions
-Donc toutes les routes définies ici commenceront par /api/interventions
-tags=["interventions"] → catégoriser ces routes sous le tag "interventions" pour la documentation automatique Swagger
-La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
-"""
+from app.models.orm_models import Intervention
+from app.models.schemas import InterventionSchema, InterventionUpdate
 
 router = APIRouter(
     prefix="/api/interventions",
@@ -21,6 +22,10 @@ router = APIRouter(
 )
 
 class InterventionCreate(BaseModel):
+    """
+    Schéma de création d'une intervention.
+    Utilisé par le moteur de décision.
+    """
     id_incident: int
     id_caserne: int
     vehicule_ids: List[int]
@@ -45,6 +50,11 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
         priority_id = priority_result if priority_result else 3  # Default: Normal
 
         # Créer l'enregistrement Intervention
+        description = (
+            f"Intervention automatique - Caserne {data.id_caserne} "
+            f"(distance: {data.distance_km:.2f} km, score: {data.score:.2f})"
+        )
+
         result = db.execute(
             text("""
             INSERT INTO Intervention
@@ -53,7 +63,7 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
             RETURNING id_intervention
             """),
             {
-                "desc": f"Intervention automatique - Caserne {data.id_caserne} (distance: {data.distance_km:.2f} km, score: {data.score:.2f})",
+                "desc": description,
                 "debut": datetime.now(),
                 "incident": data.id_incident,
                 "priorite": priority_id
@@ -66,7 +76,9 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
         for vehicule_id in data.vehicule_ids:
             # Créer la liaison Vehicule_Intervention
             db.execute(
-                text("INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES (:v, :i)"),
+                text(
+                    "INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES (:v, :i)"
+                ),
                 {"v": vehicule_id, "i": id_intervention}
             )
 
@@ -91,4 +103,74 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
 
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la création de l'intervention: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erreur lors de la création de l'intervention: {str(e)}"
+        ) from e
+
+@router.get("", response_model=List[InterventionSchema])
+def get_interventions(
+    statut: str | None = None,
+    id_incident: int | None = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Récupère la liste des interventions, avec filtres optionnels sur le statut et l'incident.
+    """
+    query = db.query(Intervention)
+
+    if statut:
+        query = query.filter(Intervention.statut.ilike(f"%{statut}%"))
+    if id_incident:
+        query = query.filter(Intervention.id_incident == id_incident)
+
+    return query.all()
+
+@router.get("/{intervention_id}", response_model=InterventionSchema)
+def get_intervention(intervention_id: int, db: Session = Depends(get_db)):
+    """
+    Récupère une intervention spécifique par son ID.
+    """
+    intervention = db.query(Intervention).filter(
+        Intervention.id_intervention == intervention_id
+    ).first()
+    if not intervention:
+        raise HTTPException(status_code=404, detail="Intervention non trouvée")
+    return intervention
+
+@router.put("/{intervention_id}", response_model=InterventionSchema)
+def update_intervention(
+    intervention_id: int,
+    intervention_in: InterventionUpdate,
+    db: Session = Depends(get_db)
+):
+    """
+    Met à jour une intervention existante.
+    """
+    intervention = db.query(Intervention).filter(
+        Intervention.id_intervention == intervention_id
+    ).first()
+    if not intervention:
+        raise HTTPException(status_code=404, detail="Intervention non trouvée")
+
+    update_data = intervention_in.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(intervention, key, value)
+
+    db.commit()
+    db.refresh(intervention)
+    return intervention
+
+@router.delete("/{intervention_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_intervention(intervention_id: int, db: Session = Depends(get_db)):
+    """
+    Supprime une intervention.
+    """
+    intervention = db.query(Intervention).filter(
+        Intervention.id_intervention == intervention_id
+    ).first()
+    if not intervention:
+        raise HTTPException(status_code=404, detail="Intervention non trouvée")
+
+    db.delete(intervention)
+    db.commit()

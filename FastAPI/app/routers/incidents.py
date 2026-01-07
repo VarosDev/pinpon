@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, BackgroundTasks
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Incident
 from app.models.schemas import IncidentSchema, IncidentCreate, IncidentUpdate
 from app.auth import get_current_user, RoleChecker
 from app.broker.rabbitmq import publish_to_rabbitmq
+from app.websocket_manager import manager
 
 """
 APIRouter → créer un groupe de routes pour les incidents avec un préfixe commun /api/incidents
@@ -55,7 +56,7 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)):
     return incident
 
 @router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED, dependencies=[Depends(RoleChecker(["api:write", "admin"]))])
-def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
+def create_incident(incident_in: IncidentCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     new_incident = Incident(**incident_in.model_dump())
     db.add(new_incident)
     db.commit()
@@ -81,11 +82,13 @@ def create_incident(incident_in: IncidentCreate, db: Session = Depends(get_db)):
             detail=f"Impossible de publier le message vers RabbitMQ : {e}"
         )
 
+    # Broadcast update
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
     return new_incident
 
 
 @router.put("/{incident_id}", response_model=IncidentSchema)
-def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session = Depends(get_db)):
+def update_incident(incident_id: int, incident_in: IncidentUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Incident non trouvé")
@@ -97,14 +100,18 @@ def update_incident(incident_id: int, incident_in: IncidentUpdate, db: Session =
         
     db.commit()
     db.refresh(incident)
+    
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
     return incident
 
 @router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_incident(incident_id: int, db: Session = Depends(get_db)):
+def delete_incident(incident_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Incident non trouvé")
     
     db.delete(incident)
     db.commit()
+    
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
     return None
