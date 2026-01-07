@@ -7,9 +7,16 @@ interface DashboardLayoutProps {
     availableVehiclesCount?: number;
     newAlertsCount?: number;
     ongoingIncidentsCount?: number;
+    onNewIncidentClick?: () => void;
 }
 
-export function DashboardLayout({ children, availableVehiclesCount, newAlertsCount, ongoingIncidentsCount }: DashboardLayoutProps) {
+export function DashboardLayout({
+    children,
+    availableVehiclesCount,
+    newAlertsCount,
+    ongoingIncidentsCount,
+    onNewIncidentClick
+}: DashboardLayoutProps) {
     const { keycloak } = useKeycloak();
 
     return (
@@ -87,7 +94,10 @@ export function DashboardLayout({ children, availableVehiclesCount, newAlertsCou
 
             {/* Bottom Action Bar */}
             <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4">
-                <button className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-xl shadow-indigo-900/20 transition-all hover:scale-105 active:scale-95">
+                <button
+                    onClick={onNewIncidentClick}
+                    className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-xl shadow-indigo-900/20 transition-all hover:scale-105 active:scale-95"
+                >
                     <Plus className="h-4 w-4" /> Nouvelle intervention
                 </button>
                 <div className="h-10 border-l border-slate-700/50 mx-2"></div>
