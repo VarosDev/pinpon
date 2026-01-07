@@ -13,6 +13,7 @@ export interface Vehicle {
     id_vehicule: number;
     immatriculation: string;
     statut: string;
+    id_type_engin?: number;
     // Add other fields if necessary
 }
 
@@ -38,7 +39,24 @@ export const api = {
     fetchVehicles: async (token: string | undefined): Promise<Vehicle[]> => {
         if (!token) throw new Error("No authorization token");
 
-        const response = await fetch(`${API_URL}/vehicules?status="Disponible"`, {
+        // Removed status="Disponible" filter to fetch all vehicles as requested for map
+        const response = await fetch(`${API_URL}/vehicules`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchCasernes: async (token: string | undefined): Promise<any[]> => {
+        if (!token) throw new Error("No authorization token");
+
+        const response = await fetch(`${API_URL}/casernes`, {
             headers: {
                 Authorization: `Bearer ${token}`
             }
