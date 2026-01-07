@@ -33,8 +33,13 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
         if (!addr || addr.length < 5) return;
 
         setIsGeocoding(true);
+        // Reset coords if strictly required, but usually we keep last valid or let user finish typing
+        // setCoords(null); 
+
         try {
-            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr)}`);
+            // Widen box for Greater Lyon Area
+            const viewbox = "4.6,46.1,5.3,45.4";
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr)}&viewbox=${viewbox}&bounded=1`);
             const data = await response.json();
 
             if (data && data.length > 0) {
@@ -42,6 +47,11 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
                     lat: parseFloat(data[0].lat),
                     lon: parseFloat(data[0].lon)
                 });
+                setError(null);
+            } else {
+                // If bounded=1 filters everything out, data is empty
+                setCoords(null);
+                // Optional: Don't set hard error effectively blocking submit, but warn
             }
         } catch (err) {
             console.error("Geocoding failed:", err);
@@ -202,7 +212,10 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
                                         Lon: {coords ? coords.lon.toFixed(6) : '4.8357'}
                                     </span>
                                 </div>
-                                {!coords && <p className="mt-1 text-[10px] text-slate-600 italic">Saisissez une adresse pour mettre à jour</p>}
+                                {!coords && !isGeocoding && address.length > 5 && (
+                                    <p className="mt-1 text-[10px] text-red-400 italic">Adresse non trouvée dans la zone (Lyon).</p>
+                                )}
+                                {!coords && (address.length <= 5 || isGeocoding) && <p className="mt-1 text-[10px] text-slate-600 italic">Saisissez une adresse pour mettre à jour</p>}
                             </div>
                         </div>
                     </div>

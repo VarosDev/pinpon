@@ -354,7 +354,7 @@ ORDER BY i.heure_debut DESC;
 SELECT 
     i.id_intervention,
     inc.description AS incident,
-    GROUP_CONCAT(v.immatriculation SEPARATOR ', ') AS vehicules_engages
+    STRING_AGG(v.immatriculation, ', ') AS vehicules_engages
 FROM Intervention i
 JOIN Incident inc ON i.id_incident = inc.id_incident
 JOIN Vehicule_Intervention vi ON i.id_intervention = vi.id_intervention
