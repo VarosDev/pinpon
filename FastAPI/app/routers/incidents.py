@@ -62,17 +62,21 @@ def create_incident(incident_in: IncidentCreate, background_tasks: BackgroundTas
     db.commit()
     db.refresh(new_incident)
 
-    for key, value in new_incident.__dict__.items():
-        print(f" - {key}: {value}")
+    print("✅ Nouvel incident créé avec succès:")
+
+    # for key, value in new_incident.__dict__.items():
+    #     print(f" - {key}: {value}")
     
     # ---- Publication RabbitMQ ----
     try:
         event = {"new_event": "true", "id_incident": new_incident.id_incident}
         publish_to_rabbitmq(event)
+        print("📤 Message publié vers RabbitMQ avec succès.")
     except Exception as e:
         # Rollback si publication échoue
         db.delete(new_incident)
         db.commit()
+        print(f"❌ Échec de la publication vers RabbitMQ: {e}")
         raise HTTPException(
             status_code=503,
             detail=f"Impossible de publier le message vers RabbitMQ : {e}"

@@ -1,23 +1,37 @@
 package http;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
-import java.security.cert.X509Certificate;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
-import java.util.Properties;
+import java.security.cert.X509Certificate;
+import java.time.Duration;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+import java.io.OutputStream;
+import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+
 
 public class ApiClient {
+
     private final String baseUrl;
     private final HttpClient client;
 
-    // Keycloak config
     private final String kcUrl;
     private final String kcRealm;
     private final String kcUser;
@@ -27,91 +41,55 @@ public class ApiClient {
 
     private String accessToken;
 
-    public ApiClient(String baseUrl, String kcUrl, String kcRealm, String kcUser, String kcPassword,
-            String kcClientId, String kcClientSecret) {
-        // Nettoyage de l'URL (slash final)
-        if (baseUrl.endsWith("/")) {
-            this.baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
-        } else {
-            this.baseUrl = baseUrl;
-        }
+    public ApiClient(String baseUrl,
+                     String kcUrl,
+                     String kcRealm,
+                     String kcUser,
+                     String kcPassword,
+                     String kcClientId,
+                     String kcClientSecret) {
 
-        this.kcUrl = kcUrl.endsWith("/") ? kcUrl.substring(0, kcUrl.length() - 1) : kcUrl;
+        this.baseUrl = stripSlash(baseUrl); // Permet de retirer le slash final s'il y en a un
+        this.kcUrl = stripSlash(kcUrl); // Permet de retirer le slash final s'il y en a un
+
         this.kcRealm = kcRealm;
         this.kcUser = kcUser;
         this.kcPassword = kcPassword;
         this.kcClientId = kcClientId;
         this.kcClientSecret = kcClientSecret;
 
-        // Configurer un TrustManager qui accepte tout (pour contourner l'erreur SSL
-        // auto-signé)
-        TrustManager[] trustAllCerts = new TrustManager[] {
-                new X509TrustManager() {
-                    public X509Certificate[] getAcceptedIssuers() {
-                        return null;
-                    }
-
-                    public void checkClientTrusted(X509Certificate[] certs, String authType) {
-                    }
-
-                    public void checkServerTrusted(X509Certificate[] certs, String authType) {
-                    }
-                }
-        };
-
-        SSLContext sslContext;
-        try {
-            sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustAllCerts, new SecureRandom());
-
-            // Pour ne pas planter sur les hostnames qui ne matchent pas
-            System.setProperty("jdk.internal.httpclient.disableHostnameVerification", "true");
-
-        } catch (Exception e) {
-            throw new RuntimeException("Impossible de configurer SSL", e);
-        }
-
-        // Forcer HTTP/1.1 pour éviter les problèmes d'upgrade avec le serveur
         this.client = HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(5))
-                .sslContext(sslContext) // Utiliser le contexte SSL permissif
+                .sslContext(insecureSslContext()) // DEV ONLY
+                .connectTimeout(Duration.ofSeconds(10))
                 .build();
-
-        // Tentative de connexion initiale
-        login();
     }
 
-    /**
-     * Authentification auprès de Keycloak pour récupérer un token.
-     */
-    private boolean login() {
+    // =========================
+    // AUTHENTICATION KEYCLOAK
+    // =========================
+    public boolean authenticate() {
         try {
-            System.out.println("🔐 Connexion à Keycloak...");
-            String tokenUrl = String.format("%s/realms/%s/protocol/openid-connect/token", kcUrl, kcRealm);
+            String tokenUrl = kcUrl + "/realms/" + kcRealm
+                    + "/protocol/openid-connect/token";
 
-            String formData;
+            StringBuilder form = new StringBuilder();
+            form.append("grant_type=password");
+            form.append("&client_id=").append(encode(kcClientId));
+            form.append("&username=").append(encode(kcUser));
+            form.append("&password=").append(encode(kcPassword));
 
-            // Si un secret est fourni, on utilise client_credentials (Service Account)
-            // Sinon on fallback sur password (User)
             if (kcClientSecret != null && !kcClientSecret.isBlank()) {
-                System.out.println("ℹ️ Utilisation du mode Service Account (client_credentials)");
-                formData = String.format("grant_type=client_credentials&client_id=%s&client_secret=%s",
-                        kcClientId, kcClientSecret);
-            } else {
-                System.out.println("ℹ️ Utilisation du mode Utilisateur (password)");
-                formData = String.format("grant_type=password&client_id=%s&username=%s&password=%s",
-                        kcClientId, kcUser, kcPassword);
+                form.append("&client_secret=").append(encode(kcClientSecret));
             }
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(tokenUrl))
-                    .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/x-www-form-urlencoded")
-                    .POST(HttpRequest.BodyPublishers.ofString(formData))
+                    .POST(HttpRequest.BodyPublishers.ofString(form.toString()))
                     .build();
 
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response =
+                    client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() == 200) {
                 // Parsing très basique du JSON pour récupérer access_token
@@ -223,40 +201,182 @@ public class ApiClient {
                 return null;
             }
 
+            this.accessToken = extractAccessToken(response.body());
+            return true;
+
         } catch (Exception e) {
             System.err.println("❌ Exception POST " + path + " : " + e.getMessage());
             return null;
         }
     }
 
+    // =========================
+    // API CALLS
+    // =========================
+    public String get(String path) throws Exception {
+        if (accessToken == null && !authenticate()) {
+            throw new RuntimeException("Impossible de s'authentifier"); // Première authentification échouée
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .header("Authorization", "Bearer " + accessToken)
+                .GET()
+                .build();
+
+        HttpResponse<String> response =
+                client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 401) {
+            if (!authenticate()) {
+                throw new RuntimeException("Token expiré et refresh impossible");
+            }
+            return get(path);
+        }
+
+        if (response.statusCode() >= 300) {
+            throw new RuntimeException(
+                    "API error " + response.statusCode() + ": " + response.body()
+            );
+        }
+
+        return response.body();
+    }
     /**
-     * Vérifie la connectivité avec l'API.
-     * 
-     * @return true si l'API est accessible, false sinon
+     * Envoie une requête POST avec un body JSON à l'API protégée par Bearer token.
+     * @param path Endpoint, ex: "/api/casernes"
+     * @param jsonBody Corps de la requête JSON sous forme de String
+     * @return Réponse de l'API en String
+     * @throws Exception si la requête échoue
      */
-    public boolean checkHealth() {
+    public String post(String path, String jsonBody) throws Exception {
+        boolean errorcode = false;
+        URI targetUri = URI.create(baseUrl + path);
+        URL url = new URL(targetUri.toString());
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+
+        conn.setRequestMethod("POST");
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        conn.setRequestProperty("Accept", "application/json");
+
+        if (accessToken != null) {
+            conn.setRequestProperty("Authorization", "Bearer " + accessToken);
+        }
+
+        conn.setDoOutput(true);
+
+        System.out.println("Envoi POST à " + targetUri);
+        System.out.println("Body: " + jsonBody);
+
+        // Envoi du JSON
+        try (OutputStream os = conn.getOutputStream()) {
+            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+        }
+
+
+
+        // TOUJOURS lire le code en premier
+        int code = conn.getResponseCode();
+        System.out.println("Code de réponse : " + code);
+
+        // 🔁 Token expiré
+        if (code == 401) {
+            System.out.println("Token expiré, tentative de ré-authentification...");
+            if (!authenticate()) {
+                throw new RuntimeException("Token expiré et refresh impossible");
+            }
+            return post(path, jsonBody);
+        }
+
+        // Lecture du body (succès OU erreur)
+        InputStream is = (code >= 400)
+                ? conn.getErrorStream()
+                : conn.getInputStream();
+
+        StringBuilder response = new StringBuilder();
+        if (is != null) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    response.append(line);
+                }
+            }
+        }
+
+        // Gestion erreurs API
+        if (code >= 400) {
+            throw new RuntimeException(
+                    "API POST error " + code + ": " + response
+            );
+        }
+
+        return response.toString();
+    }
+
+
+
+
+    // =========================
+    // HELPERS
+    // =========================
+    private static String encode(String v) {
+        return URLEncoder.encode(v, StandardCharsets.UTF_8);
+    }
+
+    private static String stripSlash(String v) { // Permet de retirer le slash final s'il y en a un
+        return v.endsWith("/") ? v.substring(0, v.length() - 1) : v;
+    }
+
+    private static String extractAccessToken(String json) throws Exception { // Extrait le token d'accès de la réponse JSON
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode node = mapper.readTree(json);
+        return node.get("access_token").asText();
+    }
+
+    private static SSLContext insecureSslContext() { // Accepte tous les certificats SSL (même invalides) pour ignorer le certificat auto-signé
         try {
-            // On vérifie d'abord si on a un token
-            if (accessToken == null) {
-                boolean logged = login();
-                if (!logged)
-                    return false;
-            }
+            TrustManager[] trustAll = new TrustManager[]{
+                new X509TrustManager() {
+                    public void checkClientTrusted(X509Certificate[] c, String a) {}
+                    public void checkServerTrusted(X509Certificate[] c, String a) {}
+                    public X509Certificate[] getAcceptedIssuers() {
+                        return new X509Certificate[0];
+                    }
+                }
+            };
 
-            URI targetUri = URI.create(baseUrl + "/api/casernes"); // Nécessite auth maintenant
-            var requestBuilder = HttpRequest.newBuilder()
-                    .uri(targetUri)
-                    .timeout(Duration.ofSeconds(5))
-                    .GET();
-
-            if (accessToken != null) {
-                requestBuilder.header("Authorization", "Bearer " + accessToken);
-            }
-
-            HttpResponse<String> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
-            return response.statusCode() >= 200 && response.statusCode() < 300;
+            SSLContext ctx = SSLContext.getInstance("TLS");
+            ctx.init(null, trustAll, new SecureRandom());
+            return ctx;
 
         } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+    // =========================
+    // HEALTHCHECK
+    // =========================
+    /**
+     * Vérifie si le backend est prêt.
+     * @return true si l'API répond, false sinon
+     */
+    public boolean healthCheck() {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/"))
+                    .timeout(Duration.ofSeconds(2)) // timeout court pour healthcheck
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response =
+                    client.send(request, HttpResponse.BodyHandlers.ofString());
+
+            // Retourne true si code < 300
+            return response.statusCode() < 300;
+
+        } catch (Exception e) {
+            // Backend pas encore prêt ou erreur réseau
             return false;
         }
     }

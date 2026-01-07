@@ -1,7 +1,10 @@
 import core.SimulationEngine;
 
 public class Main {
-    public static void main(String[] args) {
+
+    
+
+    public static void main(String[] args) throws Exception {
         System.out.println("🚒 Simulateur (Refactored) démarré...");
 
         String apiUrl = System.getenv("BACKEND_API_URL");
@@ -16,18 +19,22 @@ public class Main {
         String kcUrl = System.getenv("KEYCLOAK_URL");
         if (kcUrl == null || kcUrl.isBlank())
             kcUrl = "https://51.91.76.231/";
+        System.out.println("Using Keycloak URL: " + kcUrl);
 
         String kcRealm = System.getenv("KEYCLOAK_REALM");
         if (kcRealm == null || kcRealm.isBlank())
             kcRealm = "pinpon";
+        System.out.println("Using Keycloak Realm: " + kcRealm);
 
-        String kcUser = System.getenv("KEYCLOAK_USER");
+        String kcUser = System.getenv("KEYCLOAK_USER_JAVA");
         if (kcUser == null || kcUser.isBlank())
             kcUser = "test"; // Défaut pour dev
+        System.out.println("Using Keycloak User: " + kcUser);
 
-        String kcPassword = System.getenv("KEYCLOAK_PASSWORD");
+        String kcPassword = System.getenv("KEYCLOAK_PASSWORD_JAVA");
         if (kcPassword == null || kcPassword.isBlank())
             kcPassword = "test"; // Défaut pour dev
+        // System.out.println("Using Keycloak Password: " + kcPassword);
 
         String kcClientId = System.getenv("KEYCLOAK_CLIENT_ID");
         if (kcClientId == null || kcClientId.isBlank())

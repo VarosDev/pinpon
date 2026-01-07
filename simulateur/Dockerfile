@@ -1,4 +1,6 @@
-# Étape 1 : on compile
+# =========================
+# Étape 1 : BUILD
+# =========================
 FROM eclipse-temurin:21-jdk AS build
 
 WORKDIR /app
@@ -20,15 +22,38 @@ COPY src ./src
 # On compile tout récursivement vers le dossier 'out' en incluant la lib
 RUN mkdir out && javac -cp "lib/*" -d out -sourcepath src src/Main.java
 
-# Étape 2 : image de runtime
+# =========================
+# Dépendances Jackson (OBLIGATOIRES)
+# =========================
+ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar lib/
+ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar lib/
+ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.2/jackson-annotations-2.18.2.jar lib/
+
+# =========================
+# Compilation de TOUTES les sources
+# =========================
+RUN mkdir out && \
+    javac \
+      -cp "lib/*" \
+      -d out \
+      $(find src -name "*.java")
+
+# =========================
+# Étape 2 : RUNTIME
+# =========================
 FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-# On copie les classes compilées
+# Classes compilées
 COPY --from=build /app/out .
 # On copie les libs
 COPY --from=build /app/lib ./lib
 
-# On lance la classe Main avec le classpath
+# Librairies
+COPY --from=build /app/lib ./lib
+
+# =========================
+# Lancement
+# =========================
 ENTRYPOINT ["java", "-cp", ".:lib/*", "Main"]

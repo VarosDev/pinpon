@@ -2,6 +2,7 @@ package core;
 
 import generators.EventGenerator;
 import http.ApiClient;
+import javax.net.ssl.HttpsURLConnection;
 import services.LocationService;
 import services.MissionService;
 import services.RoutingService;
@@ -27,11 +28,19 @@ public class SimulationEngine {
     private volatile boolean running = true;
 
     // Intervalle de génération d'incidents (en secondes)
-    private static final int MIN_INTERVAL_SECONDS = 10; // 10 sec (Test rapide)
-    private static final int MAX_INTERVAL_SECONDS = 20; // 20 sec
+    private static final int MIN_INTERVAL_SECONDS = 10;   // 1 minute 60
+    private static final int MAX_INTERVAL_SECONDS = 15;  // 10 minutes 600 
+    
+
+    static { // Désactive la vérification des certificats SSL
+        HttpsURLConnection.setDefaultHostnameVerifier(
+                (hostname, session) -> true
+        );
+    }
 
     public SimulationEngine(String apiUrl, String kcUrl, String kcRealm, String kcUser, String kcPassword,
-            String kcClientId, String kcClientSecret, String serialPort) {
+            String kcClientId, String kcClientSecret) {
+
         this.apiClient = new ApiClient(apiUrl, kcUrl, kcRealm, kcUser, kcPassword, kcClientId, kcClientSecret);
         this.locationService = new LocationService();
         this.eventGenerator = new EventGenerator(locationService);
@@ -199,8 +208,8 @@ public class SimulationEngine {
 
     public void stop() {
         if (running) {
-            System.out.println("\n🛑 Arrêt du moteur de simulation...");
-            System.out.println("📊 Nombre total d'incidents générés: " + eventGenerator.getIncidentCount());
+            System.out.println("\nArrêt du moteur de simulation...");
+            System.out.println("Nombre total d'incidents générés: " + eventGenerator.getIncidentCount());
             running = false;
             scheduler.shutdown();
             try {
@@ -209,8 +218,9 @@ public class SimulationEngine {
                 }
             } catch (InterruptedException e) {
                 scheduler.shutdownNow();
+                Thread.currentThread().interrupt();
             }
-            System.out.println("👋 Simulateur arrêté.");
+            System.out.println("Simulateur arrêté.");
         }
     }
 }

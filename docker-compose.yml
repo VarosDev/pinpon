@@ -66,6 +66,8 @@ services:
       - KEYCLOAK_REALM=pinpon
       - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
+      - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
+      - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
     restart: always
     depends_on:
       - fastapi
@@ -82,6 +84,12 @@ services:
       - rabbitmq
     environment:
       - BACKEND_API_URL=http://fastapi:8000
+      - KEYCLOAK_URL=https://51.91.76.231
+      - KEYCLOAK_REALM=pinpon
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
+      - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
+      - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
       - POSTGRES_HOST=postgres
       - POSTGRES_PORT=5432
       - POSTGRES_DB=${POSTGRES_DB}
@@ -136,7 +144,6 @@ volumes:
   postgres_data:
   pgadmin_data:
   rabbitmq_data:
-
 
 networks:
   sdmis-network:
