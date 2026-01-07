@@ -50,7 +50,7 @@ public class SimulationEngine {
 
     public void start() {
         System.out.println("Démarrage du moteur de simulation...");
-        System.out.println("Intervalle de génération: " + INCIDENT_INTERVAL_SECONDS + " secondes");
+        System.out.println("Intervalle de génération: entre " + MIN_INTERVAL_SECONDS + " et " + MAX_INTERVAL_SECONDS + " secondes");
 
         System.out.println("Vérification si l'API est prête...");
         int retries = 10;
