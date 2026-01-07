@@ -1,112 +1,12 @@
-import { useState, useEffect } from 'react'
 import { useKeycloak } from '@react-keycloak/web'
-import { Loader2, ShieldCheck, Filter } from "lucide-react"
-import { DashboardLayout } from '@/components/DashboardLayout'
-import { Map } from '@/components/Map'
-import { IncidentList } from '@/components/IncidentList'
-import { api } from '@/services/api'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { DashboardPage } from './pages/DashboardPage'
+import { AllIncidentsPage } from './pages/AllIncidentsPage'
 import './App.css'
+import { Loader2, ShieldCheck } from 'lucide-react'
 
 function App() {
-  const [count, setCount] = useState(0)
   const { keycloak, initialized } = useKeycloak()
-  const [incidents, setIncidents] = useState<any>(null)
-  const [isLoadingIncidents, setIsLoadingIncidents] = useState(false)
-  const [apiError, setApiError] = useState<string | null>(null)
-  const [availableVehiclesCount, setAvailableVehiclesCount] = useState<number | undefined>(undefined)
-  const [newAlertsCount, setNewAlertsCount] = useState<number | undefined>(undefined)
-  const [ongoingIncidentsCount, setOngoingIncidentsCount] = useState<number | undefined>(undefined)
-
-  const fetchStats = async () => {
-    try {
-      if (!keycloak.token) return;
-
-      const [vehicles, newAlerts, ongoing] = await Promise.all([
-        api.fetchVehicles(keycloak.token),
-        api.fetchNewAlerts(keycloak.token),
-        api.fetchOngoingAlerts(keycloak.token)
-      ]);
-
-      // Assuming fetchVehicles now returns only filtered list (based on User's change)
-      // or if it returns all, we might double count.
-      // But user added ?status="Disponible" to fetchVehicles.
-      // So length is correct.
-      setAvailableVehiclesCount(vehicles.length)
-      setNewAlertsCount(newAlerts.length)
-      setOngoingIncidentsCount(ongoing.length)
-
-    } catch (error) {
-      console.error("Erreur lors de la récupération des stats:", error)
-    }
-  }
-
-  const fetchIncidents = async () => {
-    setIsLoadingIncidents(true)
-    setApiError(null)
-    try {
-      if (!keycloak.token) return;
-      const data = await api.fetchIncidents(keycloak.token);
-      setIncidents(data)
-    } catch (error: any) {
-      console.error("Erreur lors de la récupération des incidents:", error)
-      setApiError(error.message || "Une erreur est survenue")
-      setIncidents(null)
-    } finally {
-      setIsLoadingIncidents(false)
-    }
-  }
-
-  // Initial fetch on load
-  useEffect(() => {
-    if (keycloak.authenticated) {
-      if (!incidents) fetchIncidents();
-      fetchStats();
-    }
-  }, [keycloak.authenticated]);
-
-  // WebSocket Connection
-  useEffect(() => {
-    if (!keycloak.authenticated) return;
-
-    let ws: WebSocket;
-    let reconnectTimeout: any;
-
-    const connect = () => {
-      ws = new WebSocket("ws://localhost:8000/ws");
-
-      ws.onopen = () => {
-        console.log("Connecté au serveur WebSocket");
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data);
-          console.log("Message WebSocket reçu:", message);
-
-          if (message.type === "UPDATE_INCIDENTS") {
-            fetchIncidents();
-            fetchStats();
-          } else if (message.type === "UPDATE_VEHICLES") {
-            fetchStats();
-          }
-        } catch (e) {
-          console.error("Erreur de traitement du message WS:", e);
-        }
-      };
-
-      ws.onclose = () => {
-        console.log("Déconnecté du serveur WebSocket, tentative de reconnexion...");
-        reconnectTimeout = setTimeout(connect, 3000);
-      };
-    };
-
-    connect();
-
-    return () => {
-      if (ws) ws.close();
-      if (reconnectTimeout) clearTimeout(reconnectTimeout);
-    };
-  }, [keycloak.authenticated]);
 
   if (!initialized) {
     return (
@@ -158,44 +58,13 @@ function App() {
   }
 
   return (
-    <DashboardLayout
-      availableVehiclesCount={availableVehiclesCount}
-      newAlertsCount={newAlertsCount}
-      ongoingIncidentsCount={ongoingIncidentsCount}
-    >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
-        {/* Main Map Area */}
-        <div className="lg:col-span-9 h-[60vh] lg:h-full min-h-[400px] relative">
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-slate-900/80 backdrop-blur px-4 py-1.5 rounded-full border border-slate-700 text-xs font-medium text-slate-300">
-            Gestion des interventions
-          </div>
-          <Map incidents={incidents} />
-        </div>
-
-        {/* Right Sidebar - Incident List */}
-        <div className="lg:col-span-3 h-full flex flex-col gap-4">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xl font-bold tracking-tight">Mes véhicules</h2>
-            <button className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium z-10">
-              Filtrer <Filter size={12} />
-            </button>
-          </div>
-
-          <IncidentList
-            incidents={incidents}
-            isLoading={isLoadingIncidents}
-            error={apiError}
-          />
-
-          <button
-            onClick={fetchIncidents}
-            className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
-          >
-            Voir toutes les interventions
-          </button>
-        </div>
-      </div>
-    </DashboardLayout>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/incidents" element={<AllIncidentsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
