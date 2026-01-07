@@ -20,7 +20,8 @@ public class SimulationEngine {
 
     // Intervalle de génération d'incidents (en secondes)
     private static final int MIN_INTERVAL_SECONDS = 10;   // 1 minute 60
-    private static final int MAX_INTERVAL_SECONDS = 250;  // 10 minutes 600 
+    private static final int MAX_INTERVAL_SECONDS = 15;  // 10 minutes 600 
+    
 
     static { // Désactive la vérification des certificats SSL
         HttpsURLConnection.setDefaultHostnameVerifier(
@@ -50,7 +51,7 @@ public class SimulationEngine {
 
     public void start() {
         System.out.println("Démarrage du moteur de simulation...");
-        System.out.println("Intervalle de génération: " + INCIDENT_INTERVAL_SECONDS + " secondes");
+        System.out.println("Intervalle de génération: entre " + MIN_INTERVAL_SECONDS + " et " + MAX_INTERVAL_SECONDS + " secondes");
 
         System.out.println("Vérification si l'API est prête...");
         int retries = 10;

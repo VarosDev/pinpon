@@ -59,7 +59,7 @@ public class ApiClient {
         this.kcClientSecret = kcClientSecret;
 
         this.client = HttpClient.newBuilder()
-                .sslContext(insecureSslContext()) // ⚠️ DEV ONLY
+                .sslContext(insecureSslContext()) // DEV ONLY
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
     }
