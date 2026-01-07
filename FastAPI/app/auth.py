@@ -83,7 +83,7 @@ class RoleChecker:
                 return True
 
         # Si echec, on loggue les rôles trouvés pour le debug
-        print(f"⛔ 403 Forbidden. Rôles attendus: {self.allowed_roles}. Rôles trouvés dans le token (Realm + Clients): {list(user_roles)}")
+        print(f"403 Forbidden. Rôles attendus: {self.allowed_roles}. Rôles trouvés dans le token (Realm + Clients): {list(user_roles)}")
 
         # Si echec
         raise HTTPException(

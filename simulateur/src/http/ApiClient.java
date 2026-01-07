@@ -154,6 +154,9 @@ public class ApiClient {
 
         conn.setDoOutput(true);
 
+        System.out.println("Envoi POST à " + targetUri.toString());
+        System.out.println("Body: " + jsonBody);
+
         // Envoi des données JSON
         try (OutputStream os = conn.getOutputStream()) {
             byte[] input = jsonBody.getBytes("utf-8");
@@ -170,9 +173,18 @@ public class ApiClient {
             }
         }
 
+        
+
         // Code de réponse (optionnel)
         int code = conn.getResponseCode();
         System.out.println("Code de réponse : " + code);
+
+        if (code == 401) {
+            if (!authenticate()) {
+                throw new RuntimeException("Token expiré et refresh impossible");
+            }
+            return post(path, jsonBody);
+        }
 
         return response.toString();
     }
