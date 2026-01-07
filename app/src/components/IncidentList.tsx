@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, MapPin, CheckCircle2, Flame, Droplets, Zap } from "lucide-react";
+import { AlertTriangle, MapPin, CheckCircle2, Flame, Droplets, Zap } from "lucide-react";
 
 interface Incident {
     id_incident: number;
@@ -101,7 +101,7 @@ export function IncidentList({ incidents, isLoading, error }: IncidentListProps)
                             <div className="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden">
                                 <div className="h-full bg-slate-600 rounded-full w-1/3 group-hover:bg-primary transition-colors duration-500"></div>
                             </div>
-                        </div>  
+                        </div>
                     </div>
                 </div>
             ))}
