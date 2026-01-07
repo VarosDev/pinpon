@@ -25,6 +25,7 @@ backend-build-check:
   script:
     - cd FastAPI
     - pip install --no-cache-dir -r requirements.txt
+    - export PYTHONPATH=$PYTHONPATH:.
     - pylint app/
     - pytest
 
