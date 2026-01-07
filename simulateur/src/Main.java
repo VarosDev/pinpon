@@ -31,14 +31,21 @@ public class Main {
 
         String kcClientId = System.getenv("KEYCLOAK_CLIENT_ID");
         if (kcClientId == null || kcClientId.isBlank())
-            kcClientId = "pinpon_frontend";
+            kcClientId = "pinpon_backend"; // Tentative avec backend si frontend bloqué
 
         String kcClientSecret = System.getenv("KEYCLOAK_CLIENT_SECRET");
         if (kcClientSecret == null)
-            kcClientSecret = "";
+            kcClientSecret = ""; // L'utilisateur devra le fournir via ENV si nécessaire
+
+        // Configuration du port série
+        String serialPort = System.getenv("SERIAL_PORT");
+        if (serialPort == null || serialPort.isBlank()) {
+            serialPort = "COM3"; // Changé à COM3 selon la conf utilisateur
+            System.out.println("⚠️ Variable SERIAL_PORT non définie, utilisation de " + serialPort + " par défaut.");
+        }
 
         SimulationEngine engine = new SimulationEngine(apiUrl, kcUrl, kcRealm, kcUser, kcPassword, kcClientId,
-                kcClientSecret);
+                kcClientSecret, serialPort);
         engine.start();
 
         // Le thread principal peut attendre ou juste laisser le scheduler tourner (qui
