@@ -1,6 +1,9 @@
 // import core.SimulationEngine;
 import http.ApiClient;
 import javax.net.ssl.HttpsURLConnection;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
 
 public class Main {
 
@@ -40,7 +43,7 @@ public class Main {
         String kcPassword = System.getenv("KEYCLOAK_PASSWORD_JAVA");
         if (kcPassword == null || kcPassword.isBlank())
             kcPassword = "test"; // Défaut pour dev
-        System.out.println("Using Keycloak Password: " + kcPassword);
+        // System.out.println("Using Keycloak Password: " + kcPassword);
 
         String kcClientId = System.getenv("KEYCLOAK_CLIENT_ID");
         if (kcClientId == null || kcClientId.isBlank())
@@ -50,7 +53,7 @@ public class Main {
         String kcClientSecret = System.getenv("KEYCLOAK_CLIENT_SECRET");
         if (kcClientSecret == null)
             kcClientSecret = "";
-        System.out.println("Using Keycloak Client Secret: " + kcClientSecret);
+        // System.out.println("Using Keycloak Client Secret: " + kcClientSecret);
         // SimulationEngine engine = new SimulationEngine(apiUrl, kcUrl, kcRealm, kcUser, kcPassword, kcClientId, kcClientSecret);
 
         ApiClient api = new ApiClient(
@@ -78,22 +81,37 @@ public class Main {
         if (retries == 0) {
             System.err.println("L'API n'a jamais démarré !");
             System.exit(1);
-}
+        }
 
 
         if (!api.authenticate()) {
             throw new RuntimeException("Échec authentification Keycloak");
         }
 
+
+        ObjectMapper mapper = new ObjectMapper();
+
+        List<Map<String, Object>> data = List.of(
+                Map.of(
+                    "id_vehicule", 2,
+                    "latitude", 48.8566,
+                    "longitude", 2.3522
+                )
+        );
+
+        String jsonBody = mapper.writeValueAsString(data);
+
+        System.out.println(jsonBody);
         
 
         try {
-            String result = api.get("/api/casernes");
+            String result = api.post("/api/vehicules/import", jsonBody);
             System.out.println("Réponse API:");
             System.out.println(result);
         } catch (Exception e) {
             e.printStackTrace();
         }
+
         
         // engine.start();
 

@@ -18,6 +18,10 @@ import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 public class ApiClient {
 
     private final String baseUrl;
@@ -128,6 +132,49 @@ public class ApiClient {
         }
 
         return response.body();
+    }
+    /**
+     * Envoie une requête POST avec un body JSON à l'API protégée par Bearer token.
+     * @param path Endpoint, ex: "/api/casernes"
+     * @param jsonBody Corps de la requête JSON sous forme de String
+     * @return Réponse de l'API en String
+     * @throws Exception si la requête échoue
+     */
+    public String post(String path, String jsonBody) throws Exception {
+        URI targetUri = URI.create(baseUrl + path);
+        URL url = new URL(targetUri.toString());
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+
+        // Configuration de la requête
+        conn.setRequestMethod("POST");
+        conn.setRequestProperty("Content-Type", "application/json");
+
+        // Ajouter le header Authorization
+        conn.setRequestProperty("Authorization", "Bearer " + accessToken);
+
+        conn.setDoOutput(true);
+
+        // Envoi des données JSON
+        try (OutputStream os = conn.getOutputStream()) {
+            byte[] input = jsonBody.getBytes("utf-8");
+            os.write(input, 0, input.length);
+        }
+
+        // Lecture de la réponse
+        StringBuilder response = new StringBuilder();
+        try (var br = new java.io.BufferedReader(
+                new java.io.InputStreamReader(conn.getInputStream(), "utf-8"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                response.append(line.trim());
+            }
+        }
+
+        // Code de réponse (optionnel)
+        int code = conn.getResponseCode();
+        System.out.println("Code de réponse : " + code);
+
+        return response.toString();
     }
 
 
