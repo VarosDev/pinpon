@@ -15,7 +15,8 @@ La variable router sera ensuite incluse dans l'application principale FastAPI da
 
 router = APIRouter(
     prefix="/api/casernes",
-    tags=["casernes"]
+    tags=["casernes"],
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.get("", response_model=list[CaserneSchema])
@@ -23,8 +24,7 @@ def get_casernes(
     nom: str | None = None,
     ville: str | None = None,
     code_postal: str | None = None,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     query = db.query(Caserne)
     
@@ -46,7 +46,7 @@ def get_caserne(caserne_id: int, db: Session = Depends(get_db)):
     return caserne
 
 @router.post("", response_model=CaserneSchema, status_code=status.HTTP_201_CREATED)
-def create_caserne(caserne_in: CaserneCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_caserne(caserne_in: CaserneCreate, db: Session = Depends(get_db)):
     new_caserne = Caserne(**caserne_in.model_dump())
     db.add(new_caserne)
     db.commit()
@@ -54,7 +54,7 @@ def create_caserne(caserne_in: CaserneCreate, db: Session = Depends(get_db), cur
     return new_caserne
 
 @router.put("/{caserne_id}", response_model=CaserneSchema)
-def update_caserne(caserne_id: int, caserne_in: CaserneUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_caserne(caserne_id: int, caserne_in: CaserneUpdate, db: Session = Depends(get_db)):
     caserne = db.query(Caserne).filter(Caserne.id_caserne == caserne_id).first()
     if not caserne:
         raise HTTPException(status_code=404, detail="Caserne non trouvée")
@@ -69,7 +69,7 @@ def update_caserne(caserne_id: int, caserne_in: CaserneUpdate, db: Session = Dep
     return caserne
 
 @router.delete("/{caserne_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_caserne(caserne_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def delete_caserne(caserne_id: int, db: Session = Depends(get_db)):
     caserne = db.query(Caserne).filter(Caserne.id_caserne == caserne_id).first()
     if not caserne:
         raise HTTPException(status_code=404, detail="Caserne non trouvée")

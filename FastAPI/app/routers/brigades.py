@@ -15,15 +15,15 @@ La variable router sera ensuite incluse dans l'application principale FastAPI da
 
 router = APIRouter(
     prefix="/api/brigades",
-    tags=["brigades"]
+    tags=["brigades"],
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.get("", response_model=list[BrigadeSchema])
 def get_brigades(
     nom_equipe: str | None = None,
     id_caserne: int | None = None,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     query = db.query(Brigade)
     
@@ -42,7 +42,7 @@ def get_brigade(brigade_id: int, db: Session = Depends(get_db)):
     return brigade
 
 @router.post("", response_model=BrigadeSchema, status_code=status.HTTP_201_CREATED)
-def create_brigade(brigade_in: BrigadeCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_brigade(brigade_in: BrigadeCreate, db: Session = Depends(get_db)):
     new_brigade = Brigade(**brigade_in.model_dump())
     db.add(new_brigade)
     db.commit()
@@ -50,7 +50,7 @@ def create_brigade(brigade_in: BrigadeCreate, db: Session = Depends(get_db), cur
     return new_brigade
 
 @router.put("/{brigade_id}", response_model=BrigadeSchema)
-def update_brigade(brigade_id: int, brigade_in: BrigadeUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_brigade(brigade_id: int, brigade_in: BrigadeUpdate, db: Session = Depends(get_db)):
     brigade = db.query(Brigade).filter(Brigade.id_brigade == brigade_id).first()
     if not brigade:
         raise HTTPException(status_code=404, detail="Brigade non trouvée")
@@ -64,7 +64,7 @@ def update_brigade(brigade_id: int, brigade_in: BrigadeUpdate, db: Session = Dep
     return brigade
 
 @router.delete("/{brigade_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_brigade(brigade_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def delete_brigade(brigade_id: int, db: Session = Depends(get_db)):
     brigade = db.query(Brigade).filter(Brigade.id_brigade == brigade_id).first()
     if not brigade:
         raise HTTPException(status_code=404, detail="Brigade non trouvée")

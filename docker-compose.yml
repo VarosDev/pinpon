@@ -44,7 +44,7 @@ services:
       dockerfile: Dockerfile
     container_name: qg-front
     ports:
-      - "3000:5173"   # tu gardes localhost:3000, mais Vite écoute 5173 dans le container
+      - "3000:5173" # tu gardes localhost:3000, mais Vite écoute 5173 dans le container
     volumes:
       - ./app:/app
       - /app/node_modules
@@ -62,10 +62,15 @@ services:
     container_name: simulateur
     environment:
       - BACKEND_API_URL=http://fastapi:8000
+      - KEYCLOAK_URL=https://51.91.76.231/
+      - KEYCLOAK_REALM=pinpon
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
     restart: always
+    depends_on:
+      - fastapi
     networks:
       - sdmis-network
-
 
   decision-engine:
     build:
@@ -130,8 +135,8 @@ services:
 volumes:
   postgres_data:
   pgadmin_data:
-  keycloak-db:
   rabbitmq_data:
+
 
 networks:
   sdmis-network:

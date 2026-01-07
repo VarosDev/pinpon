@@ -54,4 +54,16 @@ class VehiculeIntervention(Base):
     id_vehicule = Column(Integer, primary_key=True)
     id_intervention = Column(Integer, primary_key=True)
 
+class Intervention(Base):
+    __tablename__ = "intervention"
+
+    id_intervention = Column(Integer, primary_key=True, index=True)
+    rapport_chef = Column(String)
+    description = Column(String)
+    heure_debut = Column(DateTime)
+    heure_fin = Column(DateTime)
+    statut = Column(String(50))
+    id_incident = Column(Integer)
+    id_priorite = Column(Integer)
+
 

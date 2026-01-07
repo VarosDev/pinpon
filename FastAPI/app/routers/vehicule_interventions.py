@@ -3,10 +3,12 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import VehiculeIntervention
 from app.models.schemas import VehiculeInterventionSchema, VehiculeInterventionCreate
+from app.auth import get_current_user
 
 router = APIRouter(
     prefix="/api/vehicule-interventions",
-    tags=["vehicule-interventions"]
+    tags=["vehicule-interventions"],
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.get("", response_model=list[VehiculeInterventionSchema])
