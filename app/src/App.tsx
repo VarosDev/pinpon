@@ -2,6 +2,8 @@ import { useKeycloak } from '@react-keycloak/web'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { DashboardPage } from './pages/DashboardPage'
 import { AllIncidentsPage } from './pages/AllIncidentsPage'
+import { TerrainSelectionPage } from './pages/TerrainSelectionPage'
+import { TerrainDashboardPage } from './pages/TerrainDashboardPage'
 import './App.css'
 import { Loader2, ShieldCheck } from 'lucide-react'
 
@@ -60,9 +62,17 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/incidents" element={<AllIncidentsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/" element={<Navigate to="/qg" replace />} />
+
+        {/* QG Routes */}
+        <Route path="/qg" element={<DashboardPage />} />
+        <Route path="/qg/incidents" element={<AllIncidentsPage />} />
+
+        {/* Terrain Routes - Placeholder for now, components will be created next */}
+        <Route path="/terrain" element={<TerrainSelectionPage />} />
+        <Route path="/terrain/view" element={<TerrainDashboardPage />} />
+
+        <Route path="*" element={<Navigate to="/qg" replace />} />
       </Routes>
     </BrowserRouter>
   )

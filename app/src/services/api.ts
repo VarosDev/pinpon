@@ -81,5 +81,51 @@ export const api = {
         }
 
         return await response.json();
+    },
+
+    fetchVehicleInterventions: async (token: string, vehiculeId: number) => {
+        const response = await fetch(`${API_URL}/vehicule-interventions?id_vehicule=${vehiculeId}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+        return await response.json();
+    },
+
+    updateIncident: async (token: string, incidentId: number, data: any) => {
+        const response = await fetch(`${API_URL}/incidents/${incidentId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchVehiclesOnIncident: async (token: string, incidentId: number) => {
+        const response = await fetch(`${API_URL}/vehicule-interventions?id_intervention=${incidentId}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
     }
 };

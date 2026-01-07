@@ -78,7 +78,7 @@ export function AllIncidentsPage() {
     if (!initialized) return null; // Or loader
     if (!keycloak.authenticated) {
         // Redirect to home if not authenticated (App will handle login view)
-        navigate('/');
+        navigate('/qg');
         return null;
     }
 
@@ -91,7 +91,7 @@ export function AllIncidentsPage() {
             <div className="flex flex-col h-full gap-6">
                 <div className="flex items-center gap-4">
                     <button
-                        onClick={() => navigate('/')}
+                        onClick={() => navigate('/qg')}
                         className="p-2 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-300 transition-colors"
                     >
                         <ArrowLeft className="h-5 w-5" />
