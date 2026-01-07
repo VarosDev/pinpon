@@ -69,17 +69,11 @@ def delete_brigade(brigade_id: int, db: Session = Depends(get_db)):
     if not brigade:
         raise HTTPException(status_code=404, detail="Brigade non trouvée")
     
-    try:
-        db.delete(brigade)
-        db.commit()
-    except Exception as e:
-        db.rollback()
-        # Check if it's an integrity error
-        if "foreign key constraint" in str(e).lower() or "integrityerror" in str(type(e)).lower():
-             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Impossible de supprimer cette brigade car elle est liée à d'autres données (utilisateurs ou véhicules)."
-            )
-        raise e
+    from app.utils import safe_delete_entity
+    safe_delete_entity(
+        db,
+        brigade,
+        "Impossible de supprimer cette brigade car elle est liée à d'autres données (utilisateurs ou véhicules)."
+    )
     
     return None
