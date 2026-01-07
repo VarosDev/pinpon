@@ -272,30 +272,6 @@ INSERT INTO Vehicule (immatriculation, id_type_engin, capacite, statut, km_compt
 ('VV-006-06', 6, 4, 'Disponible', 5500, 6, 7, 45.74992751, 4.84814662),
 ('VV-007-06', 7, 3, 'Disponible', 4800, 6, 7, 45.74992751, 4.84814662);
 
--- Incidents
-INSERT INTO Incident (description, adresse_sinistre, heure_appel, id_type_incident, statut, latitude, longitude) VALUES
-('Feu dans un appartement au 3ème étage', '25 Rue Victor Hugo', '2024-01-15 14:30:00', 3, 'Terminé', 45.7580, 4.8320),
-('Accident entre deux véhicules, personnes coincées', 'Carrefour Av. Jean Jaurès / Rue Garibaldi', '2024-01-15 16:45:00', 2, 'Terminé', 45.7520, 4.8450),
-('Personne âgée tombée à domicile', '12 Rue Pasteur', '2024-01-16 09:15:00', 1, 'Terminé', 45.7700, 4.8100),
-('Voiture en feu sur parking', 'Parking Centre Commercial Part-Dieu', '2024-01-16 11:30:00', 3, 'En cours', 45.7610, 4.8570),
-('Odeur de gaz signalée par voisins', '8 Rue des Lilas', '2024-01-16 14:00:00', 4, 'En attente', 45.7680, 4.8400);
-
--- Interventions
-INSERT INTO Intervention (rapport_chef, description, heure_debut, heure_fin, statut, id_incident, id_priorite) VALUES
-('Feu maîtrisé en 45 minutes. Aucune victime.', 'Intervention incendie appartement', '2024-01-15 14:35:00', '2024-01-15 15:45:00', 'Terminé', 1, 2),
-('Deux personnes désincarcérées et évacuées vers hôpital.', 'Désincarcération accident route', '2024-01-15 16:50:00', '2024-01-15 18:30:00', 'Terminé', 2, 2),
-('Personne prise en charge, bilan effectué, transport hôpital.', 'Secours personne âgée', '2024-01-16 09:20:00', '2024-01-16 10:00:00', 'Terminé', 3, 3),
-(NULL, 'Extinction feu véhicule', '2024-01-16 11:35:00', NULL, 'En cours', 4, 3),
-(NULL, 'Vérification fuite gaz', NULL, NULL, 'En attente', 5, 4);
-
--- Liaison Véhicule-Intervention
-INSERT INTO Vehicule_Intervention (id_vehicule, id_intervention) VALUES
-(1, 1),
-(2, 1),
-(3, 1),
-(4, 2),
-(5, 4),
-(6, 5);
 
 -- ============================================
 -- REQUÊTES DE VÉRIFICATION
