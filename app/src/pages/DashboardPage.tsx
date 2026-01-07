@@ -6,7 +6,7 @@ import { DashboardLayout } from '@/components/DashboardLayout'
 import { Map } from '@/components/Map'
 import { IncidentList } from '@/components/IncidentList'
 import { api } from '@/services/api'
-import type { Incident } from '@/services/api'
+import type { Incident, Vehicle } from '@/services/api'
 import '../App.css'
 
 import { IncidentCreationModal } from '@/components/IncidentCreationModal'
@@ -14,6 +14,9 @@ import { IncidentCreationModal } from '@/components/IncidentCreationModal'
 export function DashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
+
+    // State
+    const [vehicles, setVehicles] = useState<Vehicle[] | null>(null)
     const [incidents, setIncidents] = useState<Incident[] | null>(null)
     const [isLoadingIncidents, setIsLoadingIncidents] = useState(false)
     const [apiError, setApiError] = useState<string | null>(null)
@@ -40,6 +43,16 @@ export function DashboardPage() {
 
         } catch (error) {
             console.error("Erreur lors de la récupération des stats:", error)
+        }
+    }, [keycloak.token]);
+
+    const fetchVehicles = useCallback(async () => {
+        try {
+            if (!keycloak.token) return;
+            const data = await api.fetchVehicles(keycloak.token);
+            setVehicles(data);
+        } catch (error) {
+            console.error("Erreur récupération véhicules:", error);
         }
     }, [keycloak.token]);
 
@@ -79,9 +92,10 @@ export function DashboardPage() {
     useEffect(() => {
         if (keycloak.authenticated) {
             if (!incidents) fetchIncidents();
+            fetchVehicles(); // Fetch vehicles
             fetchStats();
         }
-    }, [keycloak.authenticated, fetchIncidents, fetchStats, incidents]);
+    }, [keycloak.authenticated, fetchIncidents, fetchStats, incidents]); // Warning: fetchVehicles should be consistent
 
     // WebSocket Connection
     useEffect(() => {
@@ -107,6 +121,7 @@ export function DashboardPage() {
                         fetchStats();
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
+                        fetchVehicles(); // Re-fetch vehicles on update!
                     }
                 } catch (e) {
                     console.error("Erreur de traitement du message WS:", e);
@@ -125,7 +140,7 @@ export function DashboardPage() {
             if (ws) ws.close();
             if (reconnectTimeout) clearTimeout(reconnectTimeout);
         };
-    }, [keycloak.authenticated]);
+    }, [keycloak.authenticated, fetchVehicles, fetchIncidents, fetchStats]);
 
     if (!initialized) {
         return (
@@ -188,7 +203,7 @@ export function DashboardPage() {
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-slate-900/80 backdrop-blur px-4 py-1.5 rounded-full border border-slate-700 text-xs font-medium text-slate-300">
                         Gestion des interventions
                     </div>
-                    <Map incidents={incidents} />
+                    <Map incidents={incidents} vehicles={vehicles} />
                 </div>
 
                 {/* Right Sidebar - Incident List */}
