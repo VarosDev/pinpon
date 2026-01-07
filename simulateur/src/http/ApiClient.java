@@ -18,9 +18,14 @@ import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+
+import java.io.OutputStream;
+import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+
 
 public class ApiClient {
 
@@ -145,49 +150,63 @@ public class ApiClient {
         URL url = new URL(targetUri.toString());
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
 
-        // Configuration de la requête
         conn.setRequestMethod("POST");
-        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        conn.setRequestProperty("Accept", "application/json");
 
-        // Ajouter le header Authorization
-        conn.setRequestProperty("Authorization", "Bearer " + accessToken);
+        if (accessToken != null) {
+            conn.setRequestProperty("Authorization", "Bearer " + accessToken);
+        }
 
         conn.setDoOutput(true);
 
-        System.out.println("Envoi POST à " + targetUri.toString());
+        System.out.println("Envoi POST à " + targetUri);
         System.out.println("Body: " + jsonBody);
 
-        // Envoi des données JSON
+        // Envoi du JSON
         try (OutputStream os = conn.getOutputStream()) {
-            byte[] input = jsonBody.getBytes("utf-8");
-            os.write(input, 0, input.length);
+            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
         }
 
-        // Lecture de la réponse
-        StringBuilder response = new StringBuilder();
-        try (var br = new java.io.BufferedReader(
-                new java.io.InputStreamReader(conn.getInputStream(), "utf-8"))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                response.append(line.trim());
-            }
-        }
-
-        
-
-        // Code de réponse (optionnel)
+        // 🔑 TOUJOURS lire le code en premier
         int code = conn.getResponseCode();
         System.out.println("Code de réponse : " + code);
 
+        // 🔁 Token expiré
         if (code == 401) {
+            System.out.println("Token expiré, tentative de ré-authentification...");
             if (!authenticate()) {
                 throw new RuntimeException("Token expiré et refresh impossible");
             }
             return post(path, jsonBody);
         }
 
+        // Lecture du body (succès OU erreur)
+        InputStream is = (code >= 400)
+                ? conn.getErrorStream()
+                : conn.getInputStream();
+
+        StringBuilder response = new StringBuilder();
+        if (is != null) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    response.append(line);
+                }
+            }
+        }
+
+        // Gestion erreurs API
+        if (code >= 400) {
+            throw new RuntimeException(
+                    "API POST error " + code + ": " + response
+            );
+        }
+
         return response.toString();
     }
+
 
 
 

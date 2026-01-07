@@ -100,7 +100,7 @@ public class SimulationEngine {
                 scheduler.shutdownNow();
                 Thread.currentThread().interrupt();
             }
-            System.out.println("👋 Simulateur arrêté.");
+            System.out.println("Simulateur arrêté.");
         }
     }
 }
