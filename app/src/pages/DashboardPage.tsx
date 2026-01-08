@@ -5,7 +5,14 @@ import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { Map } from '@/components/Map'
 import { IncidentList } from '@/components/IncidentList'
+import { IncidentDetails } from '@/components/IncidentDetails'
 import { VehicleList } from '@/components/VehicleList'
+
+// ... existing imports ...
+
+// ... inside DashboardPage ...
+
+
 import { api } from '@/services/api'
 import type { Incident, Vehicle } from '@/services/api'
 import '../App.css'
@@ -236,25 +243,38 @@ export function DashboardPage() {
                     </div>
 
                     {activeTab === 'incidents' ? (
-                        <>
-                            <IncidentList
-                                incidents={incidents}
-                                limit={5}
-                                isLoading={isLoadingIncidents}
-                                error={apiError}
-                                onIncidentClick={(incident) => {
-                                    setSelectedIncident(incident);
-                                    setSelectedVehicle(null);
+                        selectedIncident ? (
+                            <IncidentDetails
+                                incident={selectedIncident}
+                                allVehicles={vehiclesMap}
+                                onClose={() => setSelectedIncident(null)}
+                                onUpdate={() => {
+                                    fetchIncidents();
+                                    fetchStats();
+                                    fetchMapData();
                                 }}
                             />
+                        ) : (
+                            <>
+                                <IncidentList
+                                    incidents={incidents}
+                                    limit={5}
+                                    isLoading={isLoadingIncidents}
+                                    error={apiError}
+                                    onIncidentClick={(incident) => {
+                                        setSelectedIncident(incident);
+                                        setSelectedVehicle(null);
+                                    }}
+                                />
 
-                            <button
-                                onClick={() => navigate('/qg/incidents')}
-                                className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
-                            >
-                                Voir toutes les interventions
-                            </button>
-                        </>
+                                <button
+                                    onClick={() => navigate('/qg/incidents')}
+                                    className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
+                                >
+                                    Voir toutes les interventions
+                                </button>
+                            </>
+                        )
                     ) : (
                         <VehicleList
                             vehicles={vehiclesMap}

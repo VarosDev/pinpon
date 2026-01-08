@@ -169,5 +169,24 @@ export const api = {
         }
 
         return await response.json();
+    },
+
+    assignVehicleToIncident: async (token: string, vehicleId: number, incidentId: number) => {
+        if (!token) throw new Error("No authorization token");
+        const response = await fetch(`${API_URL}/vehicule-interventions`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ id_vehicule: vehicleId, id_intervention: incidentId })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Erreur HTTP: ${response.status}`);
+        }
+
+        return await response.json();
     }
 };
