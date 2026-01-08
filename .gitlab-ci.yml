@@ -43,8 +43,27 @@ decision-engine-build-check:
   image: eclipse-temurin:21-jdk
   script:
     - cd decision-engine
-    # Compilation simple du fichier unique
-    - javac DecisionEngine.java
+    # Créer un dossier lib pour toutes les dépendances
+    - mkdir -p lib
+    # RabbitMQ + SLF4J
+    - curl -fL -o lib/rabbitmq.jar https://repo1.maven.org/maven2/com/rabbitmq/amqp-client/5.21.0/amqp-client-5.21.0.jar
+    - curl -fL -o lib/slf4j-api.jar https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.13/slf4j-api-2.0.13.jar
+    - curl -fL -o lib/slf4j-simple.jar https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/2.0.13/slf4j-simple-2.0.13.jar
+    # JSON Processing - Jackson
+    - curl -fL -o lib/jackson-core.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar
+    - curl -fL -o lib/jackson-databind.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar
+    - curl -fL -o lib/jackson-annotations.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.2/jackson-annotations-2.18.2.jar
+    # PostgreSQL JDBC Driver
+    - curl -fL -o lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar
+    # HikariCP (Connection Pooling)
+    - curl -fL -o lib/hikaricp.jar https://repo1.maven.org/maven2/com/zaxxer/HikariCP/6.2.1/HikariCP-6.2.1.jar
+    # Compilation avec toutes les dépendances (même commande que le Dockerfile)
+    - javac -cp "lib/*" DecisionEngine.java config/*.java models/*.java database/*.java algorithm/*.java http/*.java queue/*.java
+  # Cache des dépendances pour accélérer les builds suivants
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-decision-engine-deps
+    paths:
+      - decision-engine/lib/
 
 # --- STAGE: PACKAGE ---
 # Vérifie que les images Docker se construisent correctement
