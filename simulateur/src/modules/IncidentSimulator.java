@@ -1,13 +1,9 @@
 package modules;
 
-import core.DatabaseManager;
-import services.LocationService; // On réutilise le service existant
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.Statement;
-import java.sql.Timestamp;
-import java.time.Instant;
+import services.LocationService;
+import generators.EventGenerator;
+import http.ApiClient;
+
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -17,83 +13,86 @@ public class IncidentSimulator {
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final LocationService locationService = new LocationService();
+    private final EventGenerator eventGenerator;
     private final Random random = new Random();
+
+    // keycloak & client
+    private final ApiClient apiClient;
+
+    private static final int MAX_INCIDENTS = 5;
     private final int intervalMs;
 
     public IncidentSimulator(int intervalMs) {
         this.intervalMs = intervalMs;
-        // On initialise le service de localisation (copié de l'ancien système pour
-        // garder la logique "réaliste")
-        locationService.initialize();
-    }
+        System.out.println("🔧 Configuration IncidentSimulator...");
 
-    private int incidentCount = 0;
-    private static final int MAX_INCIDENTS = 5;
+        // Initialisation du service de localisation (async)
+        new Thread(() -> {
+            this.locationService.initialize();
+        }).start();
+
+        // Initialisation du générateur
+        this.eventGenerator = new EventGenerator(this.locationService);
+
+        // Récupération des ENV
+        String kcUrl = System.getenv("KEYCLOAK_URL");
+        String kcRealm = System.getenv("KEYCLOAK_REALM");
+        String kcClientId = System.getenv("KEYCLOAK_CLIENT_ID");
+        String kcUser = System.getenv("KEYCLOAK_USER_JAVA");
+        String kcPass = System.getenv("KEYCLOAK_PASSWORD_JAVA");
+        String kcSecret = System.getenv("KEYCLOAK_CLIENT_SECRET");
+
+        String apiUrl = "http://localhost:8000";
+
+        System.out.println("  Auth Config: " + kcUrl + " / " + kcRealm + " / " + kcUser);
+        System.out.println("  API URL: " + apiUrl);
+
+        // Création du client API
+        this.apiClient = new ApiClient(
+                apiUrl,
+                kcUrl,
+                kcRealm,
+                kcUser,
+                kcPass,
+                kcClientId,
+                kcSecret);
+    }
 
     public void start() {
         System.out.println("[INCIDENT] Démarrage du simulateur d'incidents (Max: " + MAX_INCIDENTS + ")...");
-        scheduler.scheduleAtFixedRate(this::generateIncident, 0, intervalMs, TimeUnit.MILLISECONDS);
+        // Premier tir immédiat
+        scheduler.schedule(this::generateIncident, 1000, TimeUnit.MILLISECONDS);
     }
 
     private void generateIncident() {
-        if (incidentCount >= MAX_INCIDENTS) {
-            // System.out.println("🛑 Max incidents atteints (" + MAX_INCIDENTS + ").
-            // Pause.");
+        if (eventGenerator.getIncidentCount() >= MAX_INCIDENTS) {
+            System.out.println("✅ Max incidents atteints. Fin de la simulation d'incidents.");
             return;
         }
 
         try {
-            Connection conn = DatabaseManager.getInstance().getConnection(); // Pas de try-with-resources ici !
+            // 1. Génération JSON
+            String jsonPayload = eventGenerator.generateIncidentJson();
 
-            // 1. Choisir un type d'incident (1-7)
-            int typeId = 1 + random.nextInt(7);
+            // 2. Envoi API (ApiClient gère l'auth et le retry)
+            String endpoint = eventGenerator.getIncidentEndpoint();
+            String response = apiClient.post(endpoint, jsonPayload);
 
-            // 2. Trouver une position réaliste
-            LocationService.Location loc = locationService.getRandomLocation(typeId);
-
-            // 3. Insérer Incident
-            String sqlIncident = "INSERT INTO Incident (description, adresse_sinistre, heure_appel, id_type_incident, statut, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id_incident";
-
-            int incidentId = -1;
-            try (PreparedStatement stmt = conn.prepareStatement(sqlIncident)) {
-                stmt.setString(1, "Incident simulé Java - Type " + typeId);
-                stmt.setString(2, loc.address);
-                stmt.setTimestamp(3, Timestamp.from(Instant.now()));
-                stmt.setInt(4, typeId);
-                stmt.setString(5, "En attente"); // Statut initial
-                stmt.setDouble(6, loc.latitude);
-                stmt.setDouble(7, loc.longitude);
-
-                try (ResultSet rs = stmt.executeQuery()) {
-                    if (rs.next()) {
-                        incidentId = rs.getInt(1);
-                    }
-                }
-            }
-
-            if (incidentId != -1) {
-                incidentCount++;
-                System.out.println("[INCIDENT] Créé ID:" + incidentId + " à " + loc.address + " (" + incidentCount + "/"
-                        + MAX_INCIDENTS + ")");
-
-                // 4. Créer Intervention (selon la demande "Insérer en BDD dans table
-                // intervention")
-                // On crée une intervention "En attente" sans véhicule pour commencer
-                String sqlInterv = "INSERT INTO Intervention (id_incident, statut, heure_debut, id_priorite) VALUES (?, ?, ?, ?) RETURNING id_intervention";
-                try (PreparedStatement stmt = conn.prepareStatement(sqlInterv)) {
-                    stmt.setInt(1, incidentId);
-                    stmt.setString(2, "En attente");
-                    stmt.setTimestamp(3, Timestamp.from(Instant.now()));
-                    stmt.setInt(4, 1 + random.nextInt(3)); // Priorité 1-3
-
-                    stmt.execute();
-                    System.out.println("[INTERVENTION] Initialisée pour incident " + incidentId);
-                }
-            }
+            System.out.println("   -> Envoyé avec succès. Réponse: " + response);
 
         } catch (Exception e) {
             System.err.println("❌ Erreur IncidentSimulator: " + e.getMessage());
-            e.printStackTrace();
+        } finally {
+            scheduleNext();
+        }
+    }
+
+    private void scheduleNext() {
+        if (eventGenerator.getIncidentCount() < MAX_INCIDENTS) {
+            // Délai aléatoire entre 0 et 60s
+            int delay = random.nextInt(60001);
+            System.out.println("⏳ Prochain incident dans " + (delay / 1000) + "s ...");
+            scheduler.schedule(this::generateIncident, delay, TimeUnit.MILLISECONDS);
         }
     }
 }
