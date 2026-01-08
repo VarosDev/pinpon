@@ -115,6 +115,14 @@ public class FastApiClient {
         payload.put("score", decision.score());
         payload.put("distance_km", decision.distance());
 
+        // Ajouter les détails multi-casernes si applicable
+        if (decision.isMultiCaserne()) {
+            payload.put("multi_caserne", true);
+            payload.put("casernes_impliquees", decision.vehiculesByCaserne());
+            logger.info("Creating multi-caserne intervention: {} casernes involved",
+                decision.getCaserneCount());
+        }
+
         String jsonPayload = mapper.writeValueAsString(payload);
         logger.info("POST {}", endpoint);
         logger.debug("Body: {}", jsonPayload);
