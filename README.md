@@ -1,194 +1,115 @@
-# Guide Git & GitLab
+# PinPon - Système de Gestion d'Interventions d'Urgence (SDMIS)
 
-Guide pratique pour configurer Git, travailler avec des branches et collaborer via GitLab.
+Bienvenue sur le projet **PinPon**. Ce système complet a pour but de gérer et simuler des interventions d'urgence (pompiers). Il est composé de plusieurs micro-services interconnectés.
 
----
+## 🏗️ Architecture du Projet
 
-## 0. Cloner un dépôt (SSH recommandé)
+Le projet est divisé en 5 composants principaux :
 
-### 🔐 Avec SSH (recommandé)
-```bash
-git clone git@gitlab.com:pinpon-group/pinpon.git
-```
+1.  **Backend API (FastAPI)** (`/FastAPI`)
+    *   API REST principale gérant les données (interventions, véhicules, casernes, etc.).
+    *   Authentification via Keycloak.
+    *   Communique avec la base de données PostgreSQL et le broker RabbitMQ.
 
-## 1. Configuration SSH
+2.  **Frontend (React/Vite)** (`/app`)
+    *   Interface utilisateur pour les opérateurs.
+    *   Tableau de bord, cartographie (Leaflet), gestion des ressources.
 
-Si SSH n'est pas configuré sur votre machine :
+3.  **Simulateur (Java)** (`/simulateur`)
+    *   Simule le déplacement des véhicules et l'évolution des interventions en temps réel.
+    *   Consomme les messages du Backend et met à jour les coordonnées.
 
-```bash
-# Créer une clé SSH
-ssh-keygen -t ed25519 -C "votre.email@example.com"
+4.  **Moteur de Décisio (Java)** (`/decision-engine`)
+    *   Analyse les alertes et les ressources disponibles pour proposer/assigner les meilleurs véhicules.
 
-# Afficher la clé publique
-cat ~/.ssh/id_ed25519.pub
-```
+5.  **Services Tiers**
+    *   **PostgreSQL/PostGIS** : Base de données spatiale.
+    *   **RabbitMQ** : Bus de messages pour la communication asynchrone (AMQP).
+    *   **Keycloak** : Gestionnaire d'identité et d'accès (IAM).
+    *   **pgAdmin** : Interface de gestion pour PostgreSQL.
 
-Ensuite, ajoutez la clé dans **GitLab → Preferences → SSH Keys → Add key**.
+## 🚀 Installation et Démarrage Rapide
 
----
+### Prérequis
+*   [Docker](https://www.docker.com/products/docker-desktop) et [Docker Compose](https://docs.docker.com/compose/install/).
 
-## 2. Configuration Git
+### Démarrage avec Docker Compose
 
-### Configuration globale (tous les projets)
+C'est la méthode recommandée pour lancer tout l'environnement.
 
-```bash
-git config --global user.name "VotreNom"
-git config --global user.email "votre.email@example.com"
-git config --global core.editor "code --wait"  # VSCode comme éditeur
-```
+1.  **Cloner le dépôt :**
+    ```bash
+    git clone https://gitlab.com/pinpon-group/pinpon.git
+    cd pinpon
+    ```
 
-Pour vérifier : `git config --global --list`
+2.  **Configurer les variables d'environnement :**
+    *   Assurez-vous que le fichier `.env` est présent à la racine (copiez `.env.example` si nécessaire).
 
-### Configuration locale (projet spécifique)
+3.  **Lancer les services :**
+    ```bash
+    docker-compose up -d --build
+    ```
+    *   L'option `--build` force la reconstruction des images locales.
 
-```bash
-git config --local user.name "NomProjet"
-git config --local user.email "email@exemple.com"
-```
+4.  **Accéder aux services :**
+    *   **Frontend** : [http://localhost:3000](http://localhost:3000)
+    *   **Backend API (Swagger)** : [http://localhost:8000/docs](http://localhost:8000/docs)
+    *   **pgAdmin** : [http://localhost:5050](http://localhost:5050)
+    *   **RabbitMQ Management** : [http://localhost:15672](http://localhost:15672)
 
----
+## 🛠️ Développement et Tests
 
-## 3. Convention de nommage des branches
+### Backend (FastAPI)
 
-Format : `type/sujet`
-
-| Type | Usage |
-|------|-------|
-| `feature/` | Nouvelle fonctionnalité |
-| `bugfix/` | Correction non urgente |
-| `hotfix/` | Correction urgente en production |
-| `refactor/` | Amélioration de code |
-| `docs/` | Documentation |
-| `test/` | Tests |
-
-**Exemples :**
-- `feature/backend-auth`
-- `feature/frontend-login`
-- `bugfix/mauvais-token`
-- `hotfix/crash-payment`
-- `docs/readme-update`
-
-> ⚠️ Ne jamais créer une branche appelée seulement `feature` ou `bugfix`.  
-> Le `/` n'indique pas une hiérarchie, c'est simplement une convention de nommage.
-
----
-
-## 4. Commandes Git essentielles
+Pour développer sur le backend hors Docker :
 
 ```bash
-# Vérifier l'état du projet
-git status
-
-# Ajouter des fichiers
-git add fichier.txt
-git add .               # Ajouter tous les fichiers
-
-# Faire un commit
-git commit -m "Message clair"
+cd FastAPI
+# Créer un venv
+python -m venv venv
+source venv/bin/activate  # ou venv\Scripts\activate sous Windows
+# Installer les dépendances
+pip install -r requirements.txt
+# Lancer le serveur de dev
+uvicorn app.main:app --reload
 ```
 
----
+**Tests et Linting :**
+```bash
+# Linter le code
+pylint app/
+# Lancer les tests
+pytest
+```
 
-## 5. Travail avec les branches
+### Frontend (React)
+
+Pour développer sur le frontend hors Docker :
 
 ```bash
-# Créer une nouvelle branche
-git switch -c feature/mon-feature
-
-# Changer de branche
-git switch main
-
-# Lister les branches
-git branch              # Locales
-git branch -r           # Distantes
-git branch -a           # Toutes
-
-# Pousser une branche vers GitLab
-git push --set-upstream origin feature/mon-feature
-
-# Supprimer une branche localement
-git branch -d feature/mon-feature
-
-# Supprimer une branche sur GitLab
-git push origin --delete feature/mon-feature
+cd app
+npm install
+npm run dev
 ```
 
----
-
-## 6. Merge & Merge Requests
-
-### Fusionner en local
-
+**Linting :**
 ```bash
-git switch main
-git pull origin main
-git merge feature/mon-feature
-git push origin main
+npm run lint
 ```
 
-### Créer une Merge Request sur GitLab
+## ⚙️ CI/CD (GitLab CI)
 
-1. Pousser la branche : `git push --set-upstream origin feature/mon-feature`
-2. Aller sur **GitLab → Merge Requests**
-3. Cliquer sur **New Merge Request**
-4. Sélectionner : Source = `feature/mon-feature`, Target = `main`
-5. Rédiger la description → **Create Merge Request**
-6. Assigner un reviewer → **Merge**
+Le projet dispose d'un pipeline d'intégration continue configuré dans `.gitlab-ci.yml`.
+
+### Stages
+1.  **build-check** :
+    *   **Frontend** : Installation des dépendances, Linting, et Build de production.
+    *   **Backend** : Installation des dépendances, Linting (`pylint`), et Tests unitaires (`pytest`).
+    *   **Simulateur & Decision Engine** : Compilation du code Java.
+
+2.  **package** :
+    *   Construction des images Docker pour tous les services (Front, Back, Simu, Decision).
 
 ---
-
-## 7. Résolution de conflits
-
-Quand Git indique un conflit (`CONFLICT ...`) :
-
-```bash
-# 1. Éditer manuellement les fichiers en conflit
-# 2. Ajouter les fichiers corrigés
-git add .
-
-# 3. Valider
-git commit
-```
-
-Pour annuler une tentative de merge : `git merge --abort`
-
----
-
-## 8. Mise à jour du projet
-
-```bash
-# Récupérer et fusionner automatiquement
-git pull
-
-# Récupérer sans fusionner
-git fetch
-```
-
----
-
-## 9. Commandes utiles
-
-```bash
-# Historique lisible
-git log --oneline --graph --decorate
-
-# Mettre de côté des modifications (stash)
-git stash
-git stash pop
-
-# Rebase (mettre à jour proprement une branche)
-git switch feature/mon-feature
-git rebase main
-```
-
----
-
-## 10. Workflow recommandé
-
-```
-1. Créer une branche       →  git switch -c feature/xxx
-2. Développer et commit    →  git add . && git commit -m "..."
-3. Pousser                 →  git push --set-upstream origin feature/xxx
-4. Merge Request           →  GitLab → MR vers main
-5. Supprimer la branche    →  Après le merge
-```
+*Ce projet a été développé dans le cadre du projet PinPon.*

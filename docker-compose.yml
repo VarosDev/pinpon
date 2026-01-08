@@ -1,0 +1,150 @@
+services:
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: pinpon_postgres
+    restart: always
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d
+    networks:
+      - sdmis-network
+
+  pgadmin:
+    image: dpage/pgadmin4:9.11.0
+    container_name: sdmis-pgadmin
+    env_file:
+      - .env
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL}"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_DEFAULT_PASSWORD}"
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./database/servers.json:/pgadmin4/servers.json
+    user: root
+    networks:
+      - sdmis-network
+    depends_on:
+      - postgres
+
+  g-front:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: qg-front
+    ports:
+      - "3000:5173" # tu gardes localhost:3000, mais Vite écoute 5173 dans le container
+    volumes:
+      - ./app:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - CHOKIDAR_INTERVAL=200
+    restart: unless-stopped
+    networks:
+      - sdmis-network
+
+  simulateur:
+    build:
+      context: ./simulateur
+      dockerfile: Dockerfile
+    container_name: simulateur
+    environment:
+      - BACKEND_API_URL=http://fastapi:8000
+      - KEYCLOAK_URL=https://51.91.76.231/
+      - KEYCLOAK_REALM=pinpon
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
+      - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
+      - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
+    restart: always
+    depends_on:
+      - fastapi
+    networks:
+      - sdmis-network
+
+  decision-engine:
+    build:
+      context: ./decision-engine
+      dockerfile: Dockerfile
+    container_name: decision-engine
+    depends_on:
+      - postgres
+      - rabbitmq
+    environment:
+      - BACKEND_API_URL=http://fastapi:8000
+      - KEYCLOAK_URL=https://51.91.76.231
+      - KEYCLOAK_REALM=pinpon
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
+      - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
+      - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+    restart: always
+    networks:
+      - broker-api-java-network
+      - sdmis-network
+
+  fastapi:
+    build:
+      context: ./FastAPI
+      dockerfile: Dockerfile
+    container_name: pinpon_fastapi
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_HOST=postgres
+    restart: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./FastAPI:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - rabbitmq
+      - postgres
+    networks:
+      - broker-api-java-network
+      - sdmis-network
+
+  rabbitmq:
+    image: rabbitmq:4.1.6-management-alpine
+    container_name: rabbitmq
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - broker-api-java-network
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+  rabbitmq_data:
+
+networks:
+  sdmis-network:
+  broker-api-java-network:
