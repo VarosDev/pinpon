@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useKeycloak } from '@react-keycloak/web'
-import { Loader2, ShieldCheck, Filter } from "lucide-react"
+import { Loader2, ShieldCheck } from "lucide-react"
 import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { Map } from '@/components/Map'
 import { IncidentList } from '@/components/IncidentList'
+import { VehicleList } from '@/components/VehicleList'
 import { api } from '@/services/api'
-import type { Incident } from '@/services/api'
+import type { Incident, Vehicle } from '@/services/api'
 import '../App.css'
 
 import { IncidentCreationModal } from '@/components/IncidentCreationModal'
@@ -20,6 +21,9 @@ export function DashboardPage() {
     const [availableVehiclesCount, setAvailableVehiclesCount] = useState<number | undefined>(undefined)
     const [newAlertsCount, setNewAlertsCount] = useState<number | undefined>(undefined)
     const [ongoingIncidentsCount, setOngoingIncidentsCount] = useState<number | undefined>(undefined)
+    const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null)
+    const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null)
+    const [activeTab, setActiveTab] = useState<'incidents' | 'vehicles'>('incidents')
 
     // Map Data
     const [casernes, setCasernes] = useState<any[] | null>(null)
@@ -210,30 +214,57 @@ export function DashboardPage() {
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-slate-900/80 backdrop-blur px-4 py-1.5 rounded-full border border-slate-700 text-xs font-medium text-slate-300">
                         Gestion des interventions (Incidents, Véhicules, Casernes)
                     </div>
-                    <Map incidents={incidents} casernes={casernes} vehicules={vehiclesMap} />
+
+                    <Map incidents={incidents} casernes={casernes} vehicules={vehiclesMap} selectedIncident={selectedIncident} selectedVehicle={selectedVehicle} />
                 </div>
 
-                {/* Right Sidebar - Incident List */}
+                {/* Right Sidebar - Tabbed Interface */}
                 <div className="lg:col-span-3 h-full flex flex-col gap-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <h2 className="text-xl font-bold tracking-tight">Interventions récentes</h2>
-                        <button className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium z-10">
-                            Filtrer <Filter size={12} />
+                    <div className="flex p-1 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                        <button
+                            onClick={() => setActiveTab('incidents')}
+                            className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all ${activeTab === 'incidents' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-slate-200'}`}
+                        >
+                            Interventions
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('vehicles')}
+                            className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all ${activeTab === 'vehicles' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-slate-200'}`}
+                        >
+                            Véhicules
                         </button>
                     </div>
 
-                    <IncidentList
-                        incidents={incidents ? incidents.slice(0, 6) : null}
-                        isLoading={isLoadingIncidents}
-                        error={apiError}
-                    />
+                    {activeTab === 'incidents' ? (
+                        <>
+                            <IncidentList
+                                incidents={incidents}
+                                limit={5}
+                                isLoading={isLoadingIncidents}
+                                error={apiError}
+                                onIncidentClick={(incident) => {
+                                    setSelectedIncident(incident);
+                                    setSelectedVehicle(null);
+                                }}
+                            />
 
-                    <button
-                        onClick={() => navigate('/qg/incidents')}
-                        className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
-                    >
-                        Voir toutes les interventions
-                    </button>
+                            <button
+                                onClick={() => navigate('/qg/incidents')}
+                                className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
+                            >
+                                Voir toutes les interventions
+                            </button>
+                        </>
+                    ) : (
+                        <VehicleList
+                            vehicles={vehiclesMap}
+                            isLoading={!vehiclesMap && !casernes}
+                            onVehicleClick={(vehicle) => {
+                                setSelectedVehicle(vehicle);
+                                setSelectedIncident(null);
+                            }}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -242,6 +273,6 @@ export function DashboardPage() {
                 onClose={() => setIsCreationModalOpen(false)}
                 onSubmit={handleCreateIncident}
             />
-        </DashboardLayout>
+        </DashboardLayout >
     )
 }

@@ -1,4 +1,5 @@
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { useEffect, useRef } from "react";
 import MarkerClusterGroup from "./MarkerCluster";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
@@ -25,6 +26,10 @@ interface Incident {
 
 interface MapProps {
     incidents: Incident[] | null;
+    casernes?: Caserne[] | null;
+    vehicules?: Vehicle[] | null;
+    selectedIncident?: Incident | null;
+    selectedVehicle?: Vehicle | null;
 }
 
 interface Caserne {
@@ -43,13 +48,25 @@ interface Vehicle {
     id_type_engin?: number;
 }
 
-interface MapProps {
-    incidents: Incident[] | null;
-    casernes?: Caserne[] | null;
-    vehicules?: Vehicle[] | null;
+// Controller component to handle map animations
+function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
+    const map = useMap();
+
+    useEffect(() => {
+        if (center) {
+            map.flyTo(center, zoom, {
+                animate: true,
+                duration: 1.5, // Smooth animation duration
+            });
+        }
+    }, [center, zoom, map]); // Added explicit dependencies
+
+    return null;
 }
 
-export function Map({ incidents, casernes, vehicules }: MapProps) {
+
+
+export function Map({ incidents, casernes, vehicules, selectedIncident, selectedVehicle }: MapProps) {
     const lyonPosition: [number, number] = [45.764043, 4.835659]; // Lyon center
 
     // --- Icons Setup ---
@@ -67,7 +84,7 @@ export function Map({ incidents, casernes, vehicules }: MapProps) {
     const incidentIcons: Record<number, L.Icon> = {
         1: createIcon('../src/assets/victime_02.png'),
         2: createIcon('../src/assets/incendie_vl_03.png'),
-        3: createIcon('../src/assets/feu_01.png'),     
+        3: createIcon('../src/assets/feu_01.png'),
         4: createIcon('../src/assets/SP_epi_ari-masque1.png'),
         5: createIcon('../src/assets/victime-noyade_01.png'),
         6: createIcon('../src/assets/repere-lumineux_orange.png'),
@@ -103,6 +120,20 @@ export function Map({ incidents, casernes, vehicules }: MapProps) {
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
+
+                {selectedIncident && selectedIncident.latitude && selectedIncident.longitude && (
+                    <MapController
+                        center={[selectedIncident.latitude, selectedIncident.longitude]}
+                        zoom={16}
+                    />
+                )}
+
+                {selectedVehicle && selectedVehicle.latitude && selectedVehicle.longitude && (
+                    <MapController
+                        center={[selectedVehicle.latitude, selectedVehicle.longitude]}
+                        zoom={16}
+                    />
+                )}
 
                 <MarkerClusterGroup>
                     {incidents && incidents.map((incident) => (
