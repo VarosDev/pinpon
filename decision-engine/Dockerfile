@@ -31,9 +31,10 @@ COPY models models
 COPY database database
 COPY algorithm algorithm
 COPY http http
+COPY queue queue
 
 # Compilation avec toutes les dépendances
-RUN javac -cp "lib/*" DecisionEngine.java config/*.java models/*.java database/*.java algorithm/*.java http/*.java
+RUN javac -cp "lib/*" DecisionEngine.java config/*.java models/*.java database/*.java algorithm/*.java http/*.java queue/*.java
 
 # =========================
 # Étape 2 : runtime
@@ -49,6 +50,7 @@ COPY --from=build /app/models ./models
 COPY --from=build /app/database ./database
 COPY --from=build /app/algorithm ./algorithm
 COPY --from=build /app/http ./http
+COPY --from=build /app/queue ./queue
 
 # Copier toutes les dépendances
 COPY --from=build /app/lib ./lib
