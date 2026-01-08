@@ -5,13 +5,6 @@ stages:
 # --- STAGE: BUILD-CHECK ---
 # Vérifie que le code compile et que les dépendances s'installent bien
 
-test-job:
-  stage: build-check
-  image: alpine:latest
-  script:
-    - echo "Testing if CI works"
-    - ls -la
-
 frontend-build-check:
   stage: build-check
   image: node:20-alpine
@@ -41,9 +34,18 @@ simulator-build-check:
   image: eclipse-temurin:21-jdk
   script:
     - cd simulateur
-    - mkdir -p out
-    # Compilation basée sur la commande du Dockerfile
-    - javac -d out -sourcepath src src/Main.java
+    - mkdir -p out lib
+    # Télécharger les dépendances Jackson (OBLIGATOIRES)
+    - curl -fL -o lib/jackson-core.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar
+    - curl -fL -o lib/jackson-databind.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar
+    - curl -fL -o lib/jackson-annotations.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.2/jackson-annotations-2.18.2.jar
+    # Compilation de toutes les sources (même commande que le Dockerfile)
+    - javac -cp 'lib/*' -d out $(find src -name '*.java')
+  # Cache des dépendances pour accélérer les builds suivants
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-simulator-deps
+    paths:
+      - simulateur/lib/
 
 decision-engine-build-check:
   stage: build-check
