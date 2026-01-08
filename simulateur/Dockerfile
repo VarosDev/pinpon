@@ -16,11 +16,11 @@ ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.
 ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar lib/jackson-databind.jar
 ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.2/jackson-annotations-2.18.2.jar lib/jackson-annotations.jar
 
+# Télécharger PostgreSQL JDBC
+ADD https://jdbc.postgresql.org/download/postgresql-42.7.2.jar lib/postgresql.jar
+
 # On copie tout le code source
 COPY src ./src
-
-# On compile tout récursivement vers le dossier 'out' en incluant la lib
-RUN mkdir out && javac -cp "lib/*" -d out -sourcepath src src/Main.java
 
 # =========================
 # Dépendances Jackson (OBLIGATOIRES)
@@ -32,11 +32,11 @@ ADD https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotation
 # =========================
 # Compilation de TOUTES les sources
 # =========================
-RUN mkdir out && \
-    javac \
-      -cp "lib/*" \
-      -d out \
-      $(find src -name "*.java")
+RUN mkdir -p out && \
+  javac \
+  -cp "lib/*" \
+  -d out \
+  $(find src -name "*.java")
 
 # =========================
 # Étape 2 : RUNTIME

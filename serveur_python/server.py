@@ -10,7 +10,7 @@ env_path = Path(__file__).resolve().parent.parent / ".env"
 
 load_dotenv(dotenv_path=env_path)
 
-SERIALPORT                      = os.getenv("SERIAL_PORT", "COM3")   #Déclaration du périphérique USB (MicroBit)
+SERIALPORT                      = os.getenv("SERIAL_PORT", "COM4")   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE                        = 115200
 API_URL                         = os.getenv("API_GPS")
 ACCESS_TOKEN                    = None
