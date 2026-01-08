@@ -52,8 +52,7 @@ if (Test-Path $envPath) {
             if ($key -eq "KEYCLOAK_CLIENT_ID") { $env:KEYCLOAK_CLIENT_ID = $value }
             if ($key -eq "KEYCLOAK_CLIENT_SECRET") { $env:KEYCLOAK_CLIENT_SECRET = $value }
             if ($key -eq "KEYCLOAK_USER_JAVA") { $env:KEYCLOAK_USER_JAVA = $value }
-            if ($key -eq "KEYCLOAK_PASSWORD_JAVA") { $env:KEYCLOAK_PASSWORD_JAVA = $value }
-            if ($key -eq "API_GPS") { $env:API_URL = $value } # Mapping API_GPS to API_URL if needed, or just let it default
+            if ($key -eq "KEYCLOAK_PASSWORD_JAVA") { $env:KEYCLOAK_PASSWORD_JAVA = $value }# Mapping API_GPS to API_URL if needed, or just let it default
         }
     }
 } else {
