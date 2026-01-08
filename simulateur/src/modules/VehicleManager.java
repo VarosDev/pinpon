@@ -64,7 +64,7 @@ public class VehicleManager {
                     double targetLat = rs.getDouble("target_lat");
                     double targetLon = rs.getDouble("target_lon");
 
-                    updateVehicle(id, targetLat, targetLon);
+                    updateVehicle(conn, id, targetLat, targetLon);
                     // count++;
                 }
                 // System.out.println("[VEHICLE] Récupération BDD - " + count + " véhicules en
@@ -76,14 +76,32 @@ public class VehicleManager {
         }
     }
 
-    private void updateVehicle(int id, double targetLat, double targetLon) {
-        VehicleState state = vehicles.computeIfAbsent(id, k -> {
-            // Position initiale (par défaut Lyon centre si inconnue, ou idéalement lire la
-            // pos actuelle du véhicule)
-            // Pour simplifier ici on commence un peu aléatoirement autour de Lyon ou à la
-            // cible
-            return new VehicleState(45.75, 4.85);
-        });
+    private void updateVehicle(Connection conn, int id, double targetLat, double targetLon) {
+        VehicleState state = vehicles.get(id);
+
+        if (state == null) {
+            // Initialisation de la position : Caserne ou défaut
+            double startLat = 45.75;
+            double startLon = 4.85;
+
+            String query = "SELECT c.latitude, c.longitude FROM Vehicule v JOIN Caserne c ON v.id_caserne = c.id_caserne WHERE v.id_vehicule = ?";
+            try (PreparedStatement stmt = conn.prepareStatement(query)) {
+                stmt.setInt(1, id);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                        startLat = rs.getDouble("latitude");
+                        startLon = rs.getDouble("longitude");
+                        System.out.println(
+                                "[VEHICLE] ID:" + id + " - Init position caserne: " + startLat + "," + startLon);
+                    }
+                }
+            } catch (SQLException e) {
+                System.err.println("❌ Erreur init position véhicule " + id + ": " + e.getMessage());
+            }
+
+            state = new VehicleState(startLat, startLon);
+            vehicles.put(id, state);
+        }
 
         if (state.hasArrived(targetLat, targetLon)) {
             if (!state.arrivedLogged) {
