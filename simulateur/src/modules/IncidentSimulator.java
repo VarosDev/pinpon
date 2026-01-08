@@ -15,7 +15,7 @@ public class IncidentSimulator {
     private final LocationService locationService = new LocationService();
     private final EventGenerator eventGenerator;
     private final Random random = new Random();
-    
+
     // keycloak & client
     private final ApiClient apiClient;
 
@@ -28,9 +28,9 @@ public class IncidentSimulator {
 
         // Initialisation du service de localisation (async)
         new Thread(() -> {
-            this.locationService.initialize();
+             this.locationService.initialize();
         }).start();
-
+        
         // Initialisation du générateur
         this.eventGenerator = new EventGenerator(this.locationService);
 
@@ -41,23 +41,23 @@ public class IncidentSimulator {
         String kcUser = System.getenv("KEYCLOAK_USER_JAVA");
         String kcPass = System.getenv("KEYCLOAK_PASSWORD_JAVA");
         String kcSecret = System.getenv("KEYCLOAK_CLIENT_SECRET");
-
+        
         String apiUrl = System.getenv("API_URL");
-        if (apiUrl == null || apiUrl.isEmpty())
-            apiUrl = "http://localhost:8000";
+        if (apiUrl == null || apiUrl.isEmpty()) apiUrl = "http://localhost:8000";
 
         System.out.println("  Auth Config: " + kcUrl + " / " + kcRealm + " / " + kcUser);
         System.out.println("  API URL: " + apiUrl);
 
         // Création du client API
         this.apiClient = new ApiClient(
-                apiUrl,
-                kcUrl,
-                kcRealm,
-                kcUser,
-                kcPass,
-                kcClientId,
-                kcSecret);
+            apiUrl,
+            kcUrl,
+            kcRealm,
+            kcUser,
+            kcPass,
+            kcClientId,
+            kcSecret
+        );
     }
 
     public void start() {
@@ -93,7 +93,8 @@ public class IncidentSimulator {
         if (eventGenerator.getIncidentCount() < MAX_INCIDENTS) {
             // Délai aléatoire entre 0 et 60s
             int delay = random.nextInt(60001); 
-            System.out.println("⏳ Prochain in
-
-        
+            System.out.println("⏳ Prochain incident dans " + (delay / 1000) + "s ...");
+            scheduler.schedule(this::generateIncident, delay, TimeUnit.MILLISECONDS);
+        }
+    }
 }
