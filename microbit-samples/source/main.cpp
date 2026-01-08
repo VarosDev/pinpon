@@ -45,7 +45,7 @@ int main()
         //uBit.display.scroll(received);
 
         int len = min(received.length(), 63);
-        uBit.display.scroll(len);
+        //uBit.display.scroll(len);
 
         // Convertir proprement en buffer
         uint8_t raw[64] = {0};
