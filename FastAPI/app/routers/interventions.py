@@ -32,8 +32,11 @@ class InterventionCreate(BaseModel):
     score: float
     distance_km: float
 
+from fastapi import BackgroundTasks
+from app.websocket_manager import manager
+
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_intervention(data: InterventionCreate, db: Session = Depends(get_db)):
+def create_intervention(data: InterventionCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Crée une intervention depuis le Decision Engine:
     1. Crée l'enregistrement Intervention
@@ -90,6 +93,11 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
 
         # Commit de toutes les modifications
         db.commit()
+
+        # Broadcast updates
+        background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
+        background_tasks.add_task(manager.broadcast, {"type": "UPDATE_VEHICLES"})
+
 
         return {
             "id_intervention": id_intervention,

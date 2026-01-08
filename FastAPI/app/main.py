@@ -55,3 +55,14 @@ def root():
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return FileResponse("app/static/favicon.ico")
+
+from app.services.db_watcher import watcher
+import asyncio
+
+@app.on_event("startup")
+async def startup_event():
+    asyncio.create_task(watcher.start_watcher_loop())
+
+@app.on_event("shutdown")
+def shutdown_event():
+    watcher.stop()
