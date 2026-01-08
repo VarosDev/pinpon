@@ -47,6 +47,13 @@ if (Test-Path $envPath) {
             if ($key -eq "POSTGRES_DB") { $env:POSTGRES_DB = $value }
             if ($key -eq "POSTGRES_HOST") { $env:POSTGRES_HOST = $value }
             if ($key -eq "POSTGRES_PORT") { $env:POSTGRES_PORT = $value }
+            if ($key -eq "KEYCLOAK_URL") { $env:KEYCLOAK_URL = $value }
+            if ($key -eq "KEYCLOAK_REALM") { $env:KEYCLOAK_REALM = $value }
+            if ($key -eq "KEYCLOAK_CLIENT_ID") { $env:KEYCLOAK_CLIENT_ID = $value }
+            if ($key -eq "KEYCLOAK_CLIENT_SECRET") { $env:KEYCLOAK_CLIENT_SECRET = $value }
+            if ($key -eq "KEYCLOAK_USER_JAVA") { $env:KEYCLOAK_USER_JAVA = $value }
+            if ($key -eq "KEYCLOAK_PASSWORD_JAVA") { $env:KEYCLOAK_PASSWORD_JAVA = $value }
+            if ($key -eq "API_GPS") { $env:API_URL = $value } # Mapping API_GPS to API_URL if needed, or just let it default
         }
     }
 } else {
@@ -64,4 +71,4 @@ $env:INCIDENT_INTERVAL = "5000"
 
 # 5. Lancement
 Write-Host "Lancement du Simulateur..."
-java -cp 'out;lib/*' Main
+java -cp 'out;lib/*' Main $args

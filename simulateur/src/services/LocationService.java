@@ -324,14 +324,11 @@ public class LocationService {
      * Génère des localisations de secours si l'API Overpass échoue.
      */
     private List<Location> generateFallbackLocations() {
-        System.out.println("  ⚠️ Génération de localisations de secours (Mode rapide)...");
+        System.out.println("  ⚠️ Génération de localisations de secours avec Nominatim...");
         List<Location> fallback = new ArrayList<>();
-        // On réduit à 2 pour ne pas bloquer le démarrage pendant 2 minutes si l'API est
-        // down
-        // On réduit à 2 pour ne pas bloquer le démarrage pendant 2 minutes si l'API est
-        // down
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 20; i++) {
             fallback.add(generateRandomLocation());
+            System.out.println("    " + (i + 1) + "/20 localisations générées");
         }
         return fallback;
     }
