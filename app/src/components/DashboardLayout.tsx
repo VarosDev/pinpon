@@ -88,7 +88,7 @@ export function DashboardLayout({
             </header>
 
             {/* Main Content Area */}
-            <main className="pt-20 pb-24 px-4 sm:px-6 h-screen flex flex-col">
+            <main className="pt-20 pb-24 px-4 sm:px-6 h-screen flex flex-col overflow-hidden">
                 {children}
             </main>
 
