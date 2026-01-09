@@ -59,6 +59,8 @@ public class Main {
                 System.err.println("⚠️ INCIDENT_INTERVAL invalide, utilisation de la valeur par défaut: 5000ms");
             }
 
+
+
             IncidentSimulator incidentSimulator = new IncidentSimulator(incidentInterval);
             incidentSimulator.start();
         }

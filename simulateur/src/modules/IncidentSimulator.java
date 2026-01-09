@@ -59,6 +59,53 @@ public class IncidentSimulator {
     }
 
     public void start() {
+
+        System.out.println("Vérification si l'API est prête...");
+        int retries = 10;
+        while (retries > 0) {
+            if (apiClient.healthCheck()) {
+                System.out.println("API prête !");
+                break;
+            } else {
+                System.out.println("API pas prête, attente 2s...");
+                try {
+                    Thread.sleep(2000);
+                    System.out.println("Attente de 2sec en cours....");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.err.println("Thread sleep interrompu");
+                }
+                /*
+                En Java, la méthode Thread.sleep() sert à suspendre l’exécution d’un thread 
+                pendant un certain temps. Cependant, pendant ce sommeil, le thread peut 
+                recevoir un signal d’interruption (par exemple via thread.interrupt()), 
+                indiquant qu’il doit cesser son attente, thread.interrupt() pose un drapeau 
+                interne sur le thread (interrupted flag = true).. Si le thread est interrompu pendant 
+                les méthodes Thread.sleep(), etc... , il lance l’exception InterruptedException et 
+                réinitialise le drapeau. 
+
+                C’est-à-dire que, techniquement, le thread n’est plus marqué comme 
+                “interrompu”. Les autres morceaux de code qui voudraient vérifier si 
+                le thread a été interrompu (Thread.currentThread().isInterrupted()) 
+                ne sauraient rien.
+
+                Après avoir attrapé l’exception, on remet le drapeau d’interruption 
+                (Thread.currentThread().interrupt();) pour que le thread reste marqué comme interrompu.
+                Ainsi tout le monde est capable de savoir que ce thread est arrêté.
+                
+                Comme il s’agit d’une exception vérifiée, Java oblige à la gérer explicitement. 
+                C’est pourquoi on place toujours Thread.sleep() dans un bloc try/catch : 
+                pour pouvoir traiter correctement l’interruption, restaurer le signal 
+                si nécessaire et arrêter ou adapter le comportement du thread de manière sûre.
+                */
+                retries--;
+            }
+        }
+        if (retries == 0) {
+            System.err.println("L'API n'a jamais démarré !");
+            System.exit(1);
+        }
+
         System.out.println("[INCIDENT] Démarrage du simulateur d'incidents (Max: " + MAX_INCIDENTS + ")...");
         // Premier tir immédiat
         scheduler.schedule(this::generateIncident, 1000, TimeUnit.MILLISECONDS);
