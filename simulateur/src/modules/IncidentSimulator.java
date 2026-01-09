@@ -97,7 +97,7 @@ public class IncidentSimulator {
                 C’est pourquoi on place toujours Thread.sleep() dans un bloc try/catch : 
                 pour pouvoir traiter correctement l’interruption, restaurer le signal 
                 si nécessaire et arrêter ou adapter le comportement du thread de manière sûre.
-                */
+                 */
                 retries--;
             }
         }
@@ -136,8 +136,10 @@ public class IncidentSimulator {
 
     private void scheduleNext() {
         if (eventGenerator.getIncidentCount() < MAX_INCIDENTS) {
-            // Délai aléatoire entre 0 et 60s
-            int delay = random.nextInt(60001);
+            // Délai aléatoire entre 10 et 60s
+            int minDelay = 10000;
+            int maxDelay = 60000;
+            int delay = random.nextInt(maxDelay - minDelay + 1) + minDelay;
             System.out.println("⏳ Prochain incident dans " + (delay / 1000) + "s ...");
             scheduler.schedule(this::generateIncident, delay, TimeUnit.MILLISECONDS);
         }
