@@ -7,6 +7,7 @@ export interface Incident {
     statut: string;
     latitude: number;
     longitude: number;
+    statut_intervention?: string;
 }
 
 export interface Vehicle {
@@ -16,8 +17,7 @@ export interface Vehicle {
     latitude?: number;
     longitude?: number;
     id_type_engin?: number;
-    latitude: number;
-    longitude: number;
+    statut_intervention?: string;
 }
 
 const API_URL = 'http://localhost:8000/api';

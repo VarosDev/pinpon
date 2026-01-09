@@ -163,6 +163,7 @@ def get_intervention(intervention_id: int, db: Session = Depends(get_db)):
 def update_intervention(
     intervention_id: int,
     intervention_in: InterventionUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     """
@@ -180,10 +181,12 @@ def update_intervention(
 
     db.commit()
     db.refresh(intervention)
+    
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
     return intervention
 
 @router.delete("/{intervention_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_intervention(intervention_id: int, db: Session = Depends(get_db)):
+def delete_intervention(intervention_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Supprime une intervention.
     """
@@ -195,3 +198,5 @@ def delete_intervention(intervention_id: int, db: Session = Depends(get_db)):
 
     db.delete(intervention)
     db.commit()
+    
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})

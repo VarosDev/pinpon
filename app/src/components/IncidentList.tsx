@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, MapPin, CheckCircle2, Flame, Droplets, Zap, Filter, Check } from "lucide-react";
+import { AlertTriangle, MapPin, CheckCircle2, Flame, Droplets, Zap, Filter, Check, Loader2 } from "lucide-react";
 import type { Incident } from '@/services/api';
 
 interface IncidentListProps {
@@ -15,7 +15,6 @@ const getStatusColor = (status: string) => {
         case "nouveau": return "bg-red-500 text-white border-red-600";
         case "en cours": return "bg-amber-500 text-white border-amber-600";
         case "terminé": return "bg-emerald-500 text-white border-emerald-600";
-        case "en attente": return "bg-red-500 text-white border-red-600"; // Treat as Nouveau
         default: return "bg-blue-500 text-white border-blue-600";
     }
 };
@@ -55,10 +54,8 @@ export function IncidentList({ incidents, isLoading, error, onIncidentClick, lim
 
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-4 animate-pulse">
-                {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-32 rounded-xl bg-slate-800/50"></div>
-                ))}
+            <div className="flex flex-1 items-center justify-center p-8">
+                <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
             </div>
         );
     }
@@ -133,9 +130,16 @@ export function IncidentList({ incidents, isLoading, error, onIncidentClick, lim
                                             {incident.description}
                                         </span>
                                     </div>
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusColor(incident.statut)} uppercase tracking-wider`}>
-                                        {incident.statut}
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        {incident.statut_intervention && (
+                                            <span className="text-[9px] text-slate-400 font-medium uppercase tracking-wide px-1.5 py-0.5 bg-slate-700/50 rounded border border-slate-600/50">
+                                                {incident.statut_intervention}
+                                            </span>
+                                        )}
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusColor(incident.statut)} uppercase tracking-wider`}>
+                                            {incident.statut}
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <div className="flex items-center gap-2 text-slate-400 text-xs mb-3">
