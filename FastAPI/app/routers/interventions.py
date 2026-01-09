@@ -12,16 +12,17 @@ from sqlalchemy import text
 from pydantic import BaseModel
 
 from app.database import get_db
-from app.auth import get_current_user
+from app.auth import get_current_user, RoleChecker
 from app.models.orm_models import Intervention
 from app.models.schemas import InterventionSchema, InterventionUpdate
 
 logger = logging.getLogger(__name__)
-
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/interventions",
     tags=["interventions"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 class InterventionCreate(BaseModel):
@@ -38,7 +39,7 @@ class InterventionCreate(BaseModel):
 from fastapi import BackgroundTasks
 from app.websocket_manager import manager
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_intervention(data: InterventionCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Crée une intervention depuis le Decision Engine:
@@ -159,7 +160,7 @@ def get_intervention(intervention_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Intervention non trouvée")
     return intervention
 
-@router.put("/{intervention_id}", response_model=InterventionSchema)
+@router.put("/{intervention_id}", response_model=InterventionSchema, dependencies=[write_access])
 def update_intervention(
     intervention_id: int,
     intervention_in: InterventionUpdate,
@@ -182,7 +183,7 @@ def update_intervention(
     db.refresh(intervention)
     return intervention
 
-@router.delete("/{intervention_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{intervention_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
 def delete_intervention(intervention_id: int, db: Session = Depends(get_db)):
     """
     Supprime une intervention.

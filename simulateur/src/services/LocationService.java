@@ -135,7 +135,7 @@ public class LocationService {
 
         } catch (Exception e) {
             System.err.println(
-                    "  ⚠️ Erreur lors du chargement des localisations pour le type " + typeId + ": " + e.getMessage());
+                    "⚠️ Erreur lors du chargement des localisations pour le type " + typeId + ": " + e.getMessage());
             locationsByType.put(typeId, generateFallbackLocations());
         }
     }

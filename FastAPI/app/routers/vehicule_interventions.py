@@ -3,12 +3,13 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import VehiculeIntervention
 from app.models.schemas import VehiculeInterventionSchema, VehiculeInterventionCreate
-from app.auth import get_current_user
-
+from app.auth import get_current_user, RoleChecker
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/vehicule-interventions",
     tags=["vehicule-interventions"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 @router.get("", response_model=list[VehiculeInterventionSchema])
@@ -26,7 +27,7 @@ def get_vehicule_interventions(
         
     return query.all()
 
-@router.post("", response_model=VehiculeInterventionSchema, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=VehiculeInterventionSchema, status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_vehicule_intervention(link_in: VehiculeInterventionCreate, db: Session = Depends(get_db)):
     # Vérifier doublons
     existing = db.query(VehiculeIntervention).filter(
@@ -43,7 +44,7 @@ def create_vehicule_intervention(link_in: VehiculeInterventionCreate, db: Sessio
     db.refresh(new_link)
     return new_link
 
-@router.delete("/{id_vehicule}/{id_intervention}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{id_vehicule}/{id_intervention}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
 def delete_vehicule_intervention(id_vehicule: int, id_intervention: int, db: Session = Depends(get_db)):
     link = db.query(VehiculeIntervention).filter(
         VehiculeIntervention.id_vehicule == id_vehicule,

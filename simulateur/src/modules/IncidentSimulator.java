@@ -12,8 +12,11 @@ import java.util.concurrent.TimeUnit;
 public class IncidentSimulator {
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    private final LocationService locationService = new LocationService();
+    // Permet de planifier les incidents
+    private final LocationService locationService = new LocationService(); 
+    // Permet de générer des localisations réalistes
     private final EventGenerator eventGenerator;
+    // Permet de générer des incidents
     private final Random random = new Random();
 
     // keycloak & client
@@ -123,7 +126,7 @@ public class IncidentSimulator {
             return;
         }
 
-        try {
+        try { // Génération et envoi d'un incident
             // 1. Génération JSON
             String jsonPayload = eventGenerator.generateIncidentJson();
 
@@ -137,9 +140,9 @@ public class IncidentSimulator {
             }
 
 
-        } catch (Exception e) {
+        } catch (Exception e) { // Erreur générale
             System.err.println("❌ Erreur IncidentSimulator: " + e.getMessage());
-        } finally {
+        } finally { // Dans tous les cas, on planifie le suivant
             scheduleNext();
         }
     }
