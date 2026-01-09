@@ -74,8 +74,7 @@ public class SerialService {
             String payload = message + "\n";
             outputStream.write(payload.getBytes(StandardCharsets.UTF_8));
             outputStream.flush();
-            System.out.println("dedeSérie envoyé : " + message);
-            System.out.println("toto");
+            System.out.println("Série envoyé : " + message);
             byte[] buffer = new byte[payload.length()];
             serialPort.readBytes(buffer, payload.length() - 1);
             System.out.println("📥 Série reçu : " + new String(buffer));
