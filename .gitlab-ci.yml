@@ -81,6 +81,8 @@ decision-engine-build-check:
 docker-build:
   stage: package
   image: docker:24.0.5
+  tags:
+    - saas-linux-medium-amd64
   services:
     - docker:24.0.5-dind
   variables:
