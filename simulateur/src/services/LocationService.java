@@ -49,13 +49,14 @@ public class LocationService {
 
     public LocationService() {
         this.client = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
     }
 
     /**
-     * Initialise le service en chargeant les coordonnées pour tous les types d'incidents.
+     * Initialise le service en chargeant les coordonnées pour tous les types
+     * d'incidents.
      */
     public void initialize() {
         System.out.println("📍 Initialisation du service de localisation...");
@@ -86,6 +87,7 @@ public class LocationService {
 
     /**
      * Récupère une localisation aléatoire pour un type d'incident donné.
+     * 
      * @param typeIncidentId L'ID du type d'incident (1-7)
      * @return Une localisation aléatoire correspondant au type
      */
@@ -93,7 +95,8 @@ public class LocationService {
         List<Location> locations = locationsByType.get(typeIncidentId);
 
         if (locations == null || locations.isEmpty()) {
-            System.err.println("⚠️ Aucune localisation disponible pour le type " + typeIncidentId + ", génération aléatoire...");
+            System.err.println(
+                    "⚠️ Aucune localisation disponible pour le type " + typeIncidentId + ", génération aléatoire...");
             return generateRandomLocation();
         }
 
@@ -108,11 +111,12 @@ public class LocationService {
             System.out.println("  📥 Chargement des localisations pour le type " + typeId + "...");
 
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(OVERPASS_API))
-                .timeout(Duration.ofSeconds(30))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("data=" + URLEncoder.encode(overpassQuery, StandardCharsets.UTF_8)))
-                .build();
+                    .uri(URI.create(OVERPASS_API))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .POST(HttpRequest.BodyPublishers
+                            .ofString("data=" + URLEncoder.encode(overpassQuery, StandardCharsets.UTF_8)))
+                    .build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
@@ -121,7 +125,8 @@ public class LocationService {
                 locationsByType.put(typeId, locations);
                 System.out.println("  ✅ " + locations.size() + " localisations chargées pour le type " + typeId);
             } else {
-                System.err.println("  ⚠️ Erreur API Overpass (code " + response.statusCode() + ") pour le type " + typeId);
+                System.err.println(
+                        "  ⚠️ Erreur API Overpass (code " + response.statusCode() + ") pour le type " + typeId);
                 locationsByType.put(typeId, generateFallbackLocations());
             }
 
@@ -129,7 +134,8 @@ public class LocationService {
             Thread.sleep(1000);
 
         } catch (Exception e) {
-            System.err.println("  ⚠️ Erreur lors du chargement des localisations pour le type " + typeId + ": " + e.getMessage());
+            System.err.println(
+                    "  ⚠️ Erreur lors du chargement des localisations pour le type " + typeId + ": " + e.getMessage());
             locationsByType.put(typeId, generateFallbackLocations());
         }
     }
@@ -143,7 +149,8 @@ public class LocationService {
         try {
             // Parsing simple du JSON (sans bibliothèque externe)
             int elementsStart = json.indexOf("\"elements\":[");
-            if (elementsStart == -1) return locations;
+            if (elementsStart == -1)
+                return locations;
 
             String elementsSection = json.substring(elementsStart);
             String[] parts = elementsSection.split("\\{");
@@ -157,7 +164,8 @@ public class LocationService {
                         double lat = extractNumber(part, "\"lat\":");
                         double lon = extractNumber(part, "\"lon\":");
 
-                        // TOUJOURS utiliser Nominatim pour garantir la correspondance adresse/coordonnées
+                        // TOUJOURS utiliser Nominatim pour garantir la correspondance
+                        // adresse/coordonnées
                         String address = getRealAddressFromNominatim(lat, lon);
 
                         // Ne garder que si on a réussi à obtenir une vraie adresse
@@ -185,11 +193,13 @@ public class LocationService {
      */
     private double extractNumber(String json, String key) {
         int start = json.indexOf(key);
-        if (start == -1) throw new IllegalArgumentException("Clé non trouvée");
+        if (start == -1)
+            throw new IllegalArgumentException("Clé non trouvée");
 
         start += key.length();
         int end = json.indexOf(",", start);
-        if (end == -1) end = json.indexOf("}", start);
+        if (end == -1)
+            end = json.indexOf("}", start);
 
         String numberStr = json.substring(start, end).trim();
         return Double.parseDouble(numberStr);
@@ -201,15 +211,15 @@ public class LocationService {
     private String getRealAddressFromNominatim(double lat, double lon) {
         try {
             String url = String.format(Locale.US,
-                "%s?lat=%.6f&lon=%.6f&format=json&addressdetails=1",
-                NOMINATIM_API, lat, lon);
+                    "%s?lat=%.6f&lon=%.6f&format=json&addressdetails=1",
+                    NOMINATIM_API, lat, lon);
 
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(10))
-                .header("User-Agent", "PinponSimulator/1.0")
-                .GET()
-                .build();
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("User-Agent", "PinponSimulator/1.0")
+                    .GET()
+                    .build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
@@ -254,7 +264,8 @@ public class LocationService {
             }
 
             if (city_district != null && !city_district.isEmpty()) {
-                if (address.length() > 0) address.append(", ");
+                if (address.length() > 0)
+                    address.append(", ");
                 address.append(city_district);
             }
 
@@ -270,18 +281,20 @@ public class LocationService {
      */
     private String extractJsonString(String json, String key) {
         int start = json.indexOf(key);
-        if (start == -1) return null;
+        if (start == -1)
+            return null;
 
         start += key.length();
         int end = json.indexOf("\"", start);
-        if (end == -1) return null;
+        if (end == -1)
+            return null;
 
         return json.substring(start, end);
     }
 
-
     /**
-     * Génère une localisation aléatoire de secours AVEC adresse réelle via Nominatim.
+     * Génère une localisation aléatoire de secours AVEC adresse réelle via
+     * Nominatim.
      */
     private Location generateRandomLocation() {
         double lat = LAT_MIN + (LAT_MAX - LAT_MIN) * random.nextDouble();
@@ -311,11 +324,14 @@ public class LocationService {
      * Génère des localisations de secours si l'API Overpass échoue.
      */
     private List<Location> generateFallbackLocations() {
-        System.out.println("  ⚠️ Génération de localisations de secours avec Nominatim...");
+        System.out.println("  ⚠️ Génération de localisations de secours (Mode rapide)...");
         List<Location> fallback = new ArrayList<>();
-        for (int i = 0; i < 20; i++) {
+        // On réduit à 2 pour ne pas bloquer le démarrage pendant 2 minutes si l'API est
+        // down
+        // On réduit à 2 pour ne pas bloquer le démarrage pendant 2 minutes si l'API est
+        // down
+        for (int i = 0; i < 2; i++) {
             fallback.add(generateRandomLocation());
-            System.out.println("    " + (i+1) + "/20 localisations générées");
         }
         return fallback;
     }
@@ -327,15 +343,14 @@ public class LocationService {
      */
     private String buildQueryForBuildings() {
         return String.format(
-            "[out:json][timeout:25];" +
-            "(" +
-            "  node[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
-            ");" +
-            "out center 30;",
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX
-        );
+                "[out:json][timeout:25];" +
+                        "(" +
+                        "  node[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
+                        ");" +
+                        "out center 30;",
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX);
     }
 
     /**
@@ -343,15 +358,14 @@ public class LocationService {
      */
     private String buildQueryForRoads() {
         return String.format(
-            "[out:json][timeout:25];" +
-            "(" +
-            "  node[\"highway\"~\"crossing|traffic_signals\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"highway\"~\"primary|secondary|tertiary|residential\"](%.2f,%.2f,%.2f,%.2f);" +
-            ");" +
-            "out center 30;",
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX
-        );
+                "[out:json][timeout:25];" +
+                        "(" +
+                        "  node[\"highway\"~\"crossing|traffic_signals\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"highway\"~\"primary|secondary|tertiary|residential\"](%.2f,%.2f,%.2f,%.2f);" +
+                        ");" +
+                        "out center 30;",
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX);
     }
 
     /**
@@ -359,19 +373,18 @@ public class LocationService {
      */
     private String buildQueryForIndustrial() {
         return String.format(
-            "[out:json][timeout:25];" +
-            "(" +
-            "  node[\"landuse\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"landuse\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  node[\"building\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"building\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
-            ");" +
-            "out center 30;",
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX
-        );
+                "[out:json][timeout:25];" +
+                        "(" +
+                        "  node[\"landuse\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"landuse\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  node[\"building\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"building\"=\"industrial\"](%.2f,%.2f,%.2f,%.2f);" +
+                        ");" +
+                        "out center 30;",
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX);
     }
 
     /**
@@ -379,17 +392,16 @@ public class LocationService {
      */
     private String buildQueryForRescue() {
         return String.format(
-            "[out:json][timeout:25];" +
-            "(" +
-            "  node[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"waterway\"=\"river\"](%.2f,%.2f,%.2f,%.2f);" +
-            ");" +
-            "out center 30;",
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX
-        );
+                "[out:json][timeout:25];" +
+                        "(" +
+                        "  node[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"waterway\"=\"river\"](%.2f,%.2f,%.2f,%.2f);" +
+                        ");" +
+                        "out center 30;",
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX);
     }
 
     /**
@@ -397,17 +409,16 @@ public class LocationService {
      */
     private String buildQueryForInfrastructure() {
         return String.format(
-            "[out:json][timeout:25];" +
-            "(" +
-            "  node[\"amenity\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"amenity\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  node[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
-            ");" +
-            "out center 30;",
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX
-        );
+                "[out:json][timeout:25];" +
+                        "(" +
+                        "  node[\"amenity\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"amenity\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  node[\"building\"](%.2f,%.2f,%.2f,%.2f);" +
+                        ");" +
+                        "out center 30;",
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX);
     }
 
     /**
@@ -415,18 +426,17 @@ public class LocationService {
      */
     private String buildQueryForEnvironment() {
         return String.format(
-            "[out:json][timeout:25];" +
-            "(" +
-            "  node[\"leisure\"=\"park\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"leisure\"=\"park\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  node[\"natural\"=\"tree\"](%.2f,%.2f,%.2f,%.2f);" +
-            "  way[\"landuse\"=\"grass\"](%.2f,%.2f,%.2f,%.2f);" +
-            ");" +
-            "out center 30;",
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
-            LAT_MIN, LON_MIN, LAT_MAX, LON_MAX
-        );
+                "[out:json][timeout:25];" +
+                        "(" +
+                        "  node[\"leisure\"=\"park\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"leisure\"=\"park\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  node[\"natural\"=\"tree\"](%.2f,%.2f,%.2f,%.2f);" +
+                        "  way[\"landuse\"=\"grass\"](%.2f,%.2f,%.2f,%.2f);" +
+                        ");" +
+                        "out center 30;",
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX,
+                LAT_MIN, LON_MIN, LAT_MAX, LON_MAX);
     }
 }

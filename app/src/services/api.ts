@@ -13,6 +13,8 @@ export interface Vehicle {
     id_vehicule: number;
     immatriculation: string;
     statut: string;
+    latitude?: number;
+    longitude?: number;
     id_type_engin?: number;
     latitude: number;
     longitude: number;

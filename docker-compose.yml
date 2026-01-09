@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       POSTGRES_DB: "${POSTGRES_DB}"
     ports:
-      - "5432:5432"
+      - "5435:5432" # Port 5435 pour eviter conflit avec Postgres local sur 5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database:/docker-entrypoint-initdb.d
@@ -68,6 +68,11 @@ services:
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
       - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
       - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     restart: always
     depends_on:
       - fastapi
@@ -144,6 +149,7 @@ volumes:
   postgres_data:
   pgadmin_data:
   rabbitmq_data:
+
 
 networks:
   sdmis-network:

@@ -22,6 +22,9 @@ import { IncidentCreationModal } from '@/components/IncidentCreationModal'
 export function DashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
+
+    // State
+    const [vehicles, setVehicles] = useState<Vehicle[] | null>(null)
     const [incidents, setIncidents] = useState<Incident[] | null>(null)
     const [isLoadingIncidents, setIsLoadingIncidents] = useState(false)
     const [apiError, setApiError] = useState<string | null>(null)
@@ -55,6 +58,16 @@ export function DashboardPage() {
 
         } catch (error) {
             console.error("Erreur lors de la récupération des stats:", error)
+        }
+    }, [keycloak.token]);
+
+    const fetchVehicles = useCallback(async () => {
+        try {
+            if (!keycloak.token) return;
+            const data = await api.fetchVehicles(keycloak.token);
+            setVehicles(data);
+        } catch (error) {
+            console.error("Erreur récupération véhicules:", error);
         }
     }, [keycloak.token]);
 
@@ -109,6 +122,7 @@ export function DashboardPage() {
     useEffect(() => {
         if (keycloak.authenticated) {
             if (!incidents) fetchIncidents();
+            fetchVehicles(); // Fetch vehicles
             fetchStats();
             fetchMapData();
         }
@@ -139,6 +153,7 @@ export function DashboardPage() {
                         fetchMapData();
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
+                        fetchVehicles(); // Re-fetch vehicles on update!
                         fetchMapData();
                     }
                 } catch (e) {
@@ -158,7 +173,7 @@ export function DashboardPage() {
             if (ws) ws.close();
             if (reconnectTimeout) clearTimeout(reconnectTimeout);
         };
-    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData]);
+    }, [keycloak.authenticated, fetchVehicles, fetchIncidents, fetchStats, fetchMapData]);
 
     if (!initialized) {
         return (
