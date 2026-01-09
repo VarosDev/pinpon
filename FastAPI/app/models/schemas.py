@@ -120,7 +120,7 @@ class IncidentCreate(IncidentBase):
         """Validate status is from allowed list"""
         if v is None:
             return v
-        allowed_statuts = {"En attente", "En cours", "Terminé", "Annulé"}
+        allowed_statuts = {"En attente", "En cours", "Terminé", "Annulé", "Nouveau"}
         if v not in allowed_statuts:
             raise ValueError(f"Statut invalide. Valeurs autorisées: {allowed_statuts}")
         return v
