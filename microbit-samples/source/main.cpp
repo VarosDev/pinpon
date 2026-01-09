@@ -9,7 +9,7 @@ void onData(MicroBitEvent)
     PacketBuffer pb = uBit.radio.datagram.recv();
 
     char frame[128] = {0};
-    memcpy(frame, pb.getBytes(), min(pb.length(), 127));
+    memcpy(frame, pb.getBytes(), min(pb.length(), 128));
 
     // Vérifier encapsulation
     char* start = strchr(frame, '#');
@@ -52,10 +52,11 @@ int main()
     {
         // Lecture série jusqu’à \n
         ManagedString received = uBit.serial.readUntil("\n");
+        uBit.serial.send(received);
         //uBit.display.scroll("SERIE REC");
         //uBit.display.scroll(received);
 
-        int len = min(received.length(), 63);
+        int len = min(received.length(), 64);
         //uBit.display.scroll(len);
 
         // Convertir proprement en buffer
