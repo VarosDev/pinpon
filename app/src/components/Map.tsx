@@ -42,8 +42,8 @@ interface Caserne {
 interface Vehicle {
     id_vehicule: number;
     immatriculation: string;
-    latitude: number;
-    longitude: number;
+    latitude?: number;
+    longitude?: number;
     statut: string;
     id_type_engin?: number;
 }
