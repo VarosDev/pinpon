@@ -30,7 +30,12 @@ public class IncidentSimulator {
         new Thread(() -> {
             this.locationService.initialize();
         }).start();
-
+        /*Lance une nouvelle tâche en parallèle, dans un nouveau thread, pour exécuter
+        this.locationService.initialize(); sans bloquer le thread principal.
+        Pendant ce temps :
+        - le programme continue son exécution
+        - le constructeur IncidentSimulator ne bloque pas
+        */
         // Initialisation du générateur
         this.eventGenerator = new EventGenerator(this.locationService);
 

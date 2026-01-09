@@ -1,21 +1,21 @@
 services:
-  postgres:
-    image: postgis/postgis:15-3.3
-    container_name: pinpon_postgres
-    restart: always
-    env_file:
-      - .env
-    environment:
-      POSTGRES_USER: "${POSTGRES_USER}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-      POSTGRES_DB: "${POSTGRES_DB}"
-    ports:
-      - "5435:5432" # Port 5435 pour eviter conflit avec Postgres local sur 5432
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./database:/docker-entrypoint-initdb.d
-    networks:
-      - sdmis-network
+  # postgres:
+  #   image: postgis/postgis:15-3.3
+  #   container_name: pinpon_postgres
+  #   restart: always
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     POSTGRES_USER: "${POSTGRES_USER}"
+  #     POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+  #     POSTGRES_DB: "${POSTGRES_DB}"
+  #   ports:
+  #     - "5435:5432" # Port 5435 pour eviter conflit avec Postgres local sur 5432
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #     - ./database:/docker-entrypoint-initdb.d
+  #   networks:
+  #     - sdmis-network
 
   pgadmin:
     image: dpage/pgadmin4:9.11.0
@@ -35,8 +35,8 @@ services:
     user: root
     networks:
       - sdmis-network
-    depends_on:
-      - postgres
+    # depends_on:
+    #   - postgres
 
   g-front:
     build:
@@ -85,7 +85,7 @@ services:
       dockerfile: Dockerfile
     container_name: decision-engine
     depends_on:
-      - postgres
+      # - postgres
       - rabbitmq
     environment:
       - BACKEND_API_URL=http://fastapi:8000
@@ -125,7 +125,7 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       - rabbitmq
-      - postgres
+      # - postgres
     networks:
       - broker-api-java-network
       - sdmis-network
@@ -146,7 +146,7 @@ services:
       - broker-api-java-network
 
 volumes:
-  postgres_data:
+  # postgres_data:
   pgadmin_data:
   rabbitmq_data:
 
