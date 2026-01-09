@@ -92,12 +92,12 @@ def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
     Args:
         api_url (string): URL de l'API à contacter
         id_vehicule (int): ID du véhicule en déplacement
-        latitude (_type_): _description_
-        longitude (_type_): _description_
-        timeout (int, optional): _description_. Defaults to 5.
+        latitude (float): latitude du véhicule
+        longitude (float): longitude du véhicule
+        timeout (int, optional): Durée du timeout des requêtes en secondes. Defaults to 5.
 
     Returns:
-        _type_: _description_
+        bool: True si succès, False sinon
     """
     global ACCESS_TOKEN
 
