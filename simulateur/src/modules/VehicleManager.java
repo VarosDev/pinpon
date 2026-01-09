@@ -120,7 +120,8 @@ public class VehicleManager {
                 state.status = VehicleStatus.MOVING_TO_INCIDENT;
                 System.out.println(
                         "[VEHICLE] ID:" + id + " - DÉPART vers incident (" + incidentLat + "," + incidentLon + ")");
-                updateDbStatus(conn, id, "En route"); // Update DB
+                updateDbStatusVehicle(conn, id, "En intervention"); // Update DB
+                updateDbStatusIntervention(conn, idIntervention, "En route");
                 break;
 
             case MOVING_TO_INCIDENT:
@@ -131,7 +132,7 @@ public class VehicleManager {
                     state.status = VehicleStatus.WAITING_ON_SITE;
                     state.arrivalTime = System.currentTimeMillis();
                     System.out.println("[VEHICLE] ID:" + id + " - ARRIVÉ sur les lieux. Attente 10s...");
-                    updateDbStatus(conn, id, "Sur lieu"); // Optionnel, update DB
+                    updateDbStatusIntervention(conn, idIntervention, "Sur lieu"); // Update Intervention
                 }
                 break;
 
@@ -144,7 +145,7 @@ public class VehicleManager {
                 if (timeOnSite >= 10000) { // 10 secondes
                     state.status = VehicleStatus.RETURNING;
                     System.out.println("[VEHICLE] ID:" + id + " - MISSION TERMINÉE. Retour caserne...");
-                    updateDbStatus(conn, id, "Retour caserne");
+                    updateDbStatusIntervention(conn, idIntervention, "Retour caserne");
                 }
                 break;
 
@@ -159,8 +160,8 @@ public class VehicleManager {
 
                     // Actions finales en BDD
                     closeIntervention(conn, idIntervention);
-                    updateDbStatus(conn, id, "Disponible");
-
+                    removeVehicleFromIntervention(conn, id, idIntervention);
+                    updateDbStatusVehicle(conn, id, "Disponible");
                     // On peut retirer le véhicule du suivi local
                     vehicles.remove(id);
                     return;
@@ -196,7 +197,7 @@ public class VehicleManager {
 
     }
 
-    private void updateDbStatus(Connection conn, int vehicleId, String status) {
+    private void updateDbStatusVehicle(Connection conn, int vehicleId, String status) {
         String sql = "UPDATE Vehicule SET statut = ? WHERE id_vehicule = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, status);
@@ -205,6 +206,18 @@ public class VehicleManager {
             System.out.println("   -> DB Update Véhicule " + vehicleId + " : " + status);
         } catch (SQLException e) {
             System.err.println("❌ Erreur update statut véhicule: " + e.getMessage());
+        }
+    }
+
+    private void updateDbStatusIntervention(Connection conn, int interventionId, String status) {
+        String sql = "UPDATE Intervention SET statut = ? WHERE id_intervention = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, status);
+            stmt.setInt(2, interventionId);
+            stmt.executeUpdate();
+            System.out.println("   -> DB Update Intervention " + interventionId + " : " + status);
+        } catch (SQLException e) {
+            System.err.println("❌ Erreur update statut intervention: " + e.getMessage());
         }
     }
 
@@ -229,6 +242,20 @@ public class VehicleManager {
             }
         } catch (SQLException e) {
             System.err.println("❌ Erreur clôture incident: " + e.getMessage());
+        }
+    }
+
+    private void removeVehicleFromIntervention(Connection conn, int vehicleId, int interventionId) {
+        String sql = "DELETE FROM Vehicule_Intervention WHERE id_vehicule = ? AND id_intervention = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, vehicleId);
+            stmt.setInt(2, interventionId);
+            int rows = stmt.executeUpdate();
+            if (rows > 0) {
+                System.out.println("   -> DB Véhicule " + vehicleId + " retiré de l'intervention " + interventionId);
+            }
+        } catch (SQLException e) {
+            System.err.println("❌ Erreur suppression lien véhicule/intervention: " + e.getMessage());
         }
     }
 
