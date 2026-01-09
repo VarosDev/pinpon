@@ -1,5 +1,21 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
+import re
+
+
+def sanitize_text_input(value: str, max_length: int = 1000) -> str:
+    """
+    Sanitize text input to prevent injection attacks.
+    - Strips leading/trailing whitespace
+    - Limits length
+    - Removes null bytes and control characters
+    """
+    if not value:
+        return value
+    # Remove null bytes and control characters (except newlines and tabs)
+    value = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', value)
+    # Trim and limit length
+    return value.strip()[:max_length]
 
 # Base schema with common attributes
 class CaserneBase(BaseModel):
@@ -80,18 +96,52 @@ class IncidentBase(BaseModel):
     longitude: float | None = None
 
 class IncidentCreate(IncidentBase):
-    description: str  # obligatoire
-    id_type_incident: int
+    description: str = Field(..., min_length=3, max_length=2000)
+    adresse_sinistre: str | None = Field(None, max_length=255)
+    id_type_incident: int = Field(..., ge=1, le=100)
 
-    # @validator("statut")
-    # def statut_valide(cls, v):
-    #     if v not in {"EN_COURS", "TERMINE"}:
-    #         raise ValueError("Statut invalide")
-    #     return v
+    @field_validator('description')
+    @classmethod
+    def sanitize_description(cls, v: str) -> str:
+        """Sanitize description field"""
+        return sanitize_text_input(v, max_length=2000)
+
+    @field_validator('adresse_sinistre')
+    @classmethod
+    def sanitize_adresse(cls, v: str | None) -> str | None:
+        """Sanitize address field"""
+        if v is None:
+            return v
+        return sanitize_text_input(v, max_length=255)
+
+    @field_validator('statut')
+    @classmethod
+    def validate_statut(cls, v: str | None) -> str | None:
+        """Validate status is from allowed list"""
+        if v is None:
+            return v
+        allowed_statuts = {"En attente", "En cours", "Terminé", "Annulé"}
+        if v not in allowed_statuts:
+            raise ValueError(f"Statut invalide. Valeurs autorisées: {allowed_statuts}")
+        return v
 
 
 class IncidentUpdate(IncidentBase):
-    pass
+    @field_validator('description')
+    @classmethod
+    def sanitize_description(cls, v: str | None) -> str | None:
+        """Sanitize description field"""
+        if v is None:
+            return v
+        return sanitize_text_input(v, max_length=2000)
+
+    @field_validator('adresse_sinistre')
+    @classmethod
+    def sanitize_adresse(cls, v: str | None) -> str | None:
+        """Sanitize address field"""
+        if v is None:
+            return v
+        return sanitize_text_input(v, max_length=255)
 
 class IncidentSchema(IncidentBase):
     id_incident: int
