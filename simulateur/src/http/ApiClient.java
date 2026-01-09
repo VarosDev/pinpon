@@ -107,9 +107,14 @@ public class ApiClient {
     // =========================
     // API CALLS
     // =========================
+
     public String get(String path) throws Exception {
+        return getInternal(path, false);
+    }
+
+    private String getInternal(String path, boolean retried) throws Exception {
         if (accessToken == null && !authenticate()) {
-            throw new RuntimeException("Impossible de s'authentifier"); // Première authentification échouée
+            throw new RuntimeException("Impossible de s'authentifier à keycloak"); // Première authentification échouée
         }
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -120,16 +125,28 @@ public class ApiClient {
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
-        if (response.statusCode() == 401) {
-            if (!authenticate()) {
-                throw new RuntimeException("Token expiré et refresh impossible");
-            }
-            return get(path);
-        }
+        // TOUJOURS lire le code en premier
+            int code = response.statusCode();
+            System.out.println("Code de réponse : " + code);
 
-        if (response.statusCode() >= 300) {
+            // 🔁 Token expiré → retry UNE SEULE FOIS
+            if (code == 401) {
+                if (retried) {
+                    throw new RuntimeException("401 après refresh token");
+                }
+
+                System.out.println("Token expiré, tentative de ré-authentification...");
+                if (!authenticate()) {
+                    throw new RuntimeException("Token expiré et refresh impossible");
+                }
+
+                return getInternal(path, true);
+            }
+
+        if (code >= 400) {
             throw new RuntimeException(
-                    "API error " + response.statusCode() + ": " + response.body());
+                "API GET error " + code + ": " + response.body()
+            );
         }
 
         return response.body();
@@ -144,65 +161,85 @@ public class ApiClient {
      * @throws Exception si la requête échoue
      */
     public String post(String path, String jsonBody) throws Exception {
-        boolean errorcode = false;
+        return postInternal(path, jsonBody, false);
+    }
+
+    private String postInternal(String path, String jsonBody, boolean retried) throws Exception {
+        if (accessToken == null && !authenticate()) {
+            throw new RuntimeException("Impossible de s'authentifier à keycloak");
+        }
+        
         URI targetUri = URI.create(baseUrl + path);
-        URL url = new URL(targetUri.toString());
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        HttpURLConnection conn = null;
 
-        conn.setRequestMethod("POST");
-        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        conn.setRequestProperty("Accept", "application/json");
+        try {
+            URL url = new URL(targetUri.toString());
+            conn = (HttpURLConnection) url.openConnection();
 
-        if (accessToken != null) {
-            conn.setRequestProperty("Authorization", "Bearer " + accessToken);
-        }
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestProperty("Accept", "application/json");
 
-        conn.setDoOutput(true);
-
-        System.out.println("Envoi POST à " + targetUri);
-        // System.out.println("Body: " + jsonBody);
-
-        // Envoi du JSON
-        try (OutputStream os = conn.getOutputStream()) {
-            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
-        }
-
-        // TOUJOURS lire le code en premier
-        int code = conn.getResponseCode();
-        System.out.println("Code de réponse : " + code);
-
-        // 🔁 Token expiré
-        if (code == 401) {
-            System.out.println("Token expiré, tentative de ré-authentification...");
-            if (!authenticate()) {
-                throw new RuntimeException("Token expiré et refresh impossible");
+            if (accessToken != null) {
+                conn.setRequestProperty("Authorization", "Bearer " + accessToken);
             }
-            return post(path, jsonBody);
-        }
 
-        // Lecture du body (succès OU erreur)
-        InputStream is = (code >= 400)
-                ? conn.getErrorStream()
-                : conn.getInputStream();
+            conn.setDoOutput(true);
 
-        StringBuilder response = new StringBuilder();
-        if (is != null) {
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    response.append(line);
+            System.out.println("Envoi POST à " + targetUri);
+
+            // Envoi du JSON
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+            }
+
+            // TOUJOURS lire le code en premier
+            int code = conn.getResponseCode();
+            System.out.println("Code de réponse : " + code);
+
+            // 🔁 Token expiré → retry UNE SEULE FOIS
+            if (code == 401) {
+                if (retried) {
+                    throw new RuntimeException("401 après refresh token");
+                }
+
+                System.out.println("Token expiré, tentative de ré-authentification...");
+                if (!authenticate()) {
+                    throw new RuntimeException("Token expiré et refresh impossible");
+                }
+
+                return postInternal(path, jsonBody, true);
+            }
+
+            // Lecture du body (succès OU erreur)
+            InputStream is = (code >= 400)
+                    ? conn.getErrorStream()
+                    : conn.getInputStream();
+
+            StringBuilder response = new StringBuilder();
+            if (is != null) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        response.append(line);
+                    }
                 }
             }
-        }
 
-        // Gestion erreurs API
-        if (code >= 400) {
-            throw new RuntimeException(
-                    "API POST error " + code + ": " + response);
-        }
+            // Gestion erreurs API
+            if (code >= 400) {
+                throw new RuntimeException(
+                        "API POST error " + code + ": " + response);
+            }
 
-        return response.toString();
+            return response.toString();
+
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
     }
 
     // =========================
