@@ -27,9 +27,18 @@ USERNAME_KEYCLOAK = os.getenv("KEYCLOAK_PYTHON_USER")
 
 PASSWORD = os.getenv("KEYCLOAK_PYTHON_PASSWORD")
 
+# --- HTTP SESSION ---
+session = requests.Session()
 
 # --- UART ---
 ser = serial.Serial()
+
+# --- BATCH CONFIG ---
+GPS_BATCH = []
+BATCH_SIZE = 10          # nombre de points par requête
+BATCH_INTERVAL = 0.5     # secondes
+last_batch_send = time.time()
+
 
 def initUART():
     """
@@ -78,7 +87,7 @@ def get_keycloak_token():
         "client_secret": CLIENT_SECRET
     }
 
-    response = requests.post(token_url, data=data, verify=False)
+    response = session.post(token_url, data=data, verify=False)
     response.raise_for_status()
 
     ACCESS_TOKEN = response.json()["access_token"]
@@ -86,29 +95,15 @@ def get_keycloak_token():
 
     return ACCESS_TOKEN
     
-def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
-    """Envoie les données à l'API pour mettre à jour la position des véhicules
-
-    Args:
-        api_url (string): URL de l'API à contacter
-        id_vehicule (int): ID du véhicule en déplacement
-        latitude (float): latitude du véhicule
-        longitude (float): longitude du véhicule
-        timeout (int, optional): Durée du timeout des requêtes en secondes. Defaults to 5.
-
-    Returns:
-        bool: True si succès, False sinon
-    """
+def send_batch_to_api(api_url, gps_list, timeout=5):
+    """Envoie un batch de positions GPS à l'API"""
     global ACCESS_TOKEN
+
+    if not gps_list:
+        return True
 
     if ACCESS_TOKEN is None:
         ACCESS_TOKEN = get_keycloak_token()
-
-    payload = [{
-        "id_vehicule": id_vehicule,
-        "latitude": latitude,
-        "longitude": longitude   
-    }]
 
     headers = {
         "Content-Type": "application/json",
@@ -116,9 +111,9 @@ def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
     }
 
     try:
-        response = requests.post(
+        response = session.post(
             api_url,
-            json=payload,
+            json=gps_list,
             headers=headers,
             timeout=timeout
         )
@@ -128,19 +123,19 @@ def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
             ACCESS_TOKEN = get_keycloak_token()
             headers["Authorization"] = f"Bearer {ACCESS_TOKEN}"
 
-            response = requests.post(
+            response = session.post(
                 api_url,
-                json=payload,
+                json=gps_list,
                 headers=headers,
                 timeout=timeout
             )
 
         response.raise_for_status()
-        print("Données envoyées :", payload)
+        print(f"Batch envoyé ({len(gps_list)} positions)")
         return True
 
     except requests.exceptions.RequestException as e:
-        print("Erreur API :", e)
+        print("Erreur API batch :", e)
         return False
     
 def parse_gps_line(line: str):
@@ -198,9 +193,18 @@ if __name__ == '__main__':
                         continue
                     
                     print("Reçu via UART:", line)
+                    
                     gps_data = parse_gps_line(line)
+                    
                     if gps_data:
-                        send_to_api(API_URL, gps_data["id_vehicule"], gps_data["latitude"], gps_data["longitude"])
+                        GPS_BATCH.append(gps_data)
+
+                        now = time.time()
+                        if (len(GPS_BATCH) >= BATCH_SIZE or (now - last_batch_send) >= BATCH_INTERVAL):
+                            send_batch_to_api(API_URL, GPS_BATCH)
+                            GPS_BATCH.clear()
+                            last_batch_send = now
+
                         
                     # Debug print
                     #if line:

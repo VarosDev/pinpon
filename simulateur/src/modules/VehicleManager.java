@@ -222,14 +222,26 @@ public class VehicleManager {
     }
 
     private void closeIntervention(Connection conn, int interventionId) {
-        // Mettre statut TERMINE et heure_fin
-        String sql = "UPDATE Intervention SET statut = 'TERMINE', heure_fin = CURRENT_TIMESTAMP WHERE id_intervention = ?";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+        // 1. Mettre statut TERMINE et heure_fin de l'intervention
+        String sqlInter = "UPDATE Intervention SET statut = 'TERMINE', heure_fin = CURRENT_TIMESTAMP WHERE id_intervention = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sqlInter)) {
             stmt.setInt(1, interventionId);
             stmt.executeUpdate();
             System.out.println("   -> DB Update Intervention " + interventionId + " : TERMINE");
         } catch (SQLException e) {
             System.err.println("❌ Erreur clôture intervention: " + e.getMessage());
+        }
+
+        // 2. Mettre statut Terminé de l'incident lié
+        String sqlIncident = "UPDATE Incident SET statut = 'Terminé' WHERE id_incident = (SELECT id_incident FROM Intervention WHERE id_intervention = ?)";
+        try (PreparedStatement stmt = conn.prepareStatement(sqlIncident)) {
+            stmt.setInt(1, interventionId);
+            int rows = stmt.executeUpdate();
+            if (rows > 0) {
+                System.out.println("   -> DB Update Incident associé : Terminé");
+            }
+        } catch (SQLException e) {
+            System.err.println("❌ Erreur clôture incident: " + e.getMessage());
         }
     }
 
