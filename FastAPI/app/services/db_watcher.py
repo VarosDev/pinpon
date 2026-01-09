@@ -2,7 +2,7 @@
 import asyncio
 from sqlalchemy.orm import Session
 from app.database import SessionLocal
-from app.models.orm_models import Vehicule
+from app.models.orm_models import Vehicule, Incident
 from app.websocket_manager import manager
 import hashlib
 
@@ -10,6 +10,7 @@ class DatabaseWatcher:
     def __init__(self):
         self.running = False
         self.last_state_hash = None
+        self.last_incidents_hash = None
 
     def get_vehicles_state_hash(self, db: Session) -> str:
         """
@@ -20,6 +21,18 @@ class DatabaseWatcher:
         for v in vehicles:
             # We care about position and status changes
             state_string += f"{v.id_vehicule}:{v.latitude}:{v.longitude}:{v.statut}|"
+        
+        return hashlib.md5(state_string.encode()).hexdigest()
+
+    def get_incidents_state_hash(self, db: Session) -> str:
+        """
+        Computes a hash of the current state of incidents (id, status).
+        """
+        incidents = db.query(Incident).order_by(Incident.id_incident).all()
+        state_string = ""
+        for i in incidents:
+            # We care about new incidents and status changes
+            state_string += f"{i.id_incident}:{i.statut}|"
         
         return hashlib.md5(state_string.encode()).hexdigest()
 
@@ -41,6 +54,17 @@ class DatabaseWatcher:
                         print("🔄 Vehicle state change detected! Broadcasting update...")
                         await manager.broadcast({"type": "UPDATE_VEHICLES"})
                         self.last_state_hash = current_hash
+
+                    # Check incidents
+                    current_inc_hash = self.get_incidents_state_hash(db)
+                    
+                    if self.last_incidents_hash is None:
+                        self.last_incidents_hash = current_inc_hash
+                    elif current_inc_hash != self.last_incidents_hash:
+                        # Incidents changed!
+                        print("🚨 Incident state change detected! Broadcasting update...")
+                        await manager.broadcast({"type": "UPDATE_INCIDENTS"})
+                        self.last_incidents_hash = current_inc_hash
                         
                 finally:
                     db.close()

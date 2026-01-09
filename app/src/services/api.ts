@@ -25,6 +25,7 @@ export const api = {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -74,6 +75,7 @@ export const api = {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents?statut=En%20cours`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -90,6 +92,7 @@ export const api = {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents?statut=En%20attente`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -137,13 +140,13 @@ export const api = {
         return await response.json();
     },
 
-    fetchInterventions: async (token: string, statut?: string): Promise<any[]> => {
+    fetchInterventions: async (token: string, statut?: string, id_incident?: number): Promise<any[]> => {
         if (!token) throw new Error("No authorization token");
-        let url = `${API_URL}/interventions`;
-        if (statut) {
-            url += `?statut=${encodeURIComponent(statut)}`;
-        }
-        const response = await fetch(url, {
+        const params = new URLSearchParams();
+        if (statut) params.append('statut', statut);
+        if (id_incident) params.append('id_incident', id_incident.toString());
+
+        const response = await fetch(`${API_URL}/interventions?${params.toString()}`, {
             headers: {
                 Authorization: `Bearer ${token}`
             }

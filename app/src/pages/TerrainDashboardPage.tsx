@@ -74,11 +74,49 @@ export function TerrainDashboardPage() {
 
         fetchData();
 
-        // Polling for updates (simple alternative to full WS for now)
-        const interval = setInterval(fetchData, 10000);
-        return () => clearInterval(interval);
+        // WebSocket Connection
+        let ws: WebSocket;
+        let reconnectTimeout: ReturnType<typeof setTimeout>;
 
-    }, [keycloak.token, vehiculeId]);
+        const connect = () => {
+            ws = new WebSocket("ws://localhost:8000/ws");
+
+            ws.onopen = () => {
+                console.log("TerrainDashboard: Connecté au serveur WebSocket");
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const message = JSON.parse(event.data);
+                    if (message.type === "UPDATE_INCIDENTS" || message.type === "UPDATE_VEHICLES") {
+                        console.log("TerrainDashboard: Mise à jour reçue", message.type);
+                        fetchData();
+
+                        // Also force refresh vehicle count if we have an active intervention
+                        if (currentInterventionId) {
+                            api.fetchVehiclesOnIncident(keycloak.token!, currentInterventionId)
+                                .then(data => setVehicleCount(data ? data.length : 0))
+                                .catch(console.error)
+                        }
+                    }
+                } catch (e) {
+                    console.error("Erreur de traitement du message WS:", e);
+                }
+            };
+
+            ws.onclose = () => {
+                console.log("TerrainDashboard: Déconnecté, reconnexion...");
+                reconnectTimeout = setTimeout(connect, 3000);
+            };
+        };
+
+        connect();
+
+        return () => {
+            if (ws) ws.close();
+            if (reconnectTimeout) clearTimeout(reconnectTimeout);
+        };
+    }, [keycloak.token, vehiculeId, currentInterventionId]);
 
 
     const [vehicleCount, setVehicleCount] = useState<number>(0)
