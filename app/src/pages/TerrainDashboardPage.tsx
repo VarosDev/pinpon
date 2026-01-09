@@ -11,6 +11,7 @@ export function TerrainDashboardPage() {
     const [vehiculeId, setVehiculeId] = useState<number | null>(null)
     const [assignments, setAssignments] = useState<unknown[]>([])
     const [currentIncident, setCurrentIncident] = useState<Incident | null>(null)
+    const [currentInterventionId, setCurrentInterventionId] = useState<number | null>(null)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -39,14 +40,28 @@ export function TerrainDashboardPage() {
                 const assignmentData = await api.fetchVehicleInterventions(keycloak.token, vehiculeId);
                 setAssignments(assignmentData);
 
-                // 2. If assigned, get incident details
+                // 2. Resolve active intervention
                 if (assignmentData && assignmentData.length > 0) {
-                    // Assuming one active assignment per vehicle for simplicity, or taking the last one
-                    const latestAssignment = assignmentData[assignmentData.length - 1];
-                    const incidents = await api.fetchIncidents(keycloak.token);
-                    const incident = incidents.find((i: Incident) => i.id_incident === latestAssignment.id_intervention);
-                    setCurrentIncident(incident || null);
+                    // Fetch ALL active interventions to find which one corresponds to our vehicle
+                    const activeInterventions = await api.fetchInterventions(keycloak.token, 'En cours');
+
+                    // Find the intervention that this vehicle is assigned to AND is active
+                    const activeAssignment = activeInterventions.find((ai: any) =>
+                        assignmentData.some((vi: any) => vi.id_intervention === ai.id_intervention)
+                    );
+
+                    if (activeAssignment) {
+                        // Found active intervention, now get the incident
+                        setCurrentInterventionId(activeAssignment.id_intervention);
+                        const incidents = await api.fetchIncidents(keycloak.token);
+                        const incident = incidents.find((i: Incident) => i.id_incident === activeAssignment.id_incident);
+                        setCurrentIncident(incident || null);
+                    } else {
+                        setCurrentInterventionId(null);
+                        setCurrentIncident(null);
+                    }
                 } else {
+                    setCurrentInterventionId(null);
                     setCurrentIncident(null);
                 }
             } catch (err: unknown) {
@@ -69,12 +84,14 @@ export function TerrainDashboardPage() {
     const [vehicleCount, setVehicleCount] = useState<number>(0)
 
     useEffect(() => {
-        if (currentIncident && keycloak.token) {
-            api.fetchVehiclesOnIncident(keycloak.token, currentIncident.id_incident)
+        if (currentInterventionId && keycloak.token) {
+            api.fetchVehiclesOnIncident(keycloak.token, currentInterventionId)
                 .then(data => setVehicleCount(data ? data.length : 0))
                 .catch(console.error)
+        } else {
+            setVehicleCount(0);
         }
-    }, [currentIncident, keycloak.token])
+    }, [currentInterventionId, keycloak.token])
 
     if (!initialized || !keycloak.authenticated) return null;
 
