@@ -45,6 +45,14 @@ if (Test-Path $envPath) {
             if ($key -eq "POSTGRES_PASSWORD") { $env:POSTGRES_PASSWORD = $value }
             if ($key -eq "POSTGRES_USER") { $env:POSTGRES_USER = $value }
             if ($key -eq "POSTGRES_DB") { $env:POSTGRES_DB = $value }
+            if ($key -eq "POSTGRES_HOST") { $env:POSTGRES_HOST = $value }
+            if ($key -eq "POSTGRES_PORT") { $env:POSTGRES_PORT = $value }
+            if ($key -eq "KEYCLOAK_URL") { $env:KEYCLOAK_URL = $value }
+            if ($key -eq "KEYCLOAK_REALM") { $env:KEYCLOAK_REALM = $value }
+            if ($key -eq "KEYCLOAK_CLIENT_ID") { $env:KEYCLOAK_CLIENT_ID = $value }
+            if ($key -eq "KEYCLOAK_CLIENT_SECRET") { $env:KEYCLOAK_CLIENT_SECRET = $value }
+            if ($key -eq "KEYCLOAK_USER_JAVA") { $env:KEYCLOAK_USER_JAVA = $value }
+            if ($key -eq "KEYCLOAK_PASSWORD_JAVA") { $env:KEYCLOAK_PASSWORD_JAVA = $value }# Mapping API_GPS to API_URL if needed, or just let it default
         }
     }
 } else {
@@ -54,11 +62,12 @@ if (Test-Path $envPath) {
     $env:POSTGRES_PASSWORD = "pinpon"
 }
 
-$env:POSTGRES_HOST = "localhost"
-$env:POSTGRES_PORT = "5435" # Port Docker modifie pour eviter conflit local avec 5432
+# Defaults if not set
+if (-not $env:POSTGRES_HOST) { $env:POSTGRES_HOST = "localhost" }
+if (-not $env:POSTGRES_PORT) { $env:POSTGRES_PORT = "5432" }
 $env:SERIAL_PORT = "COM3"
 $env:INCIDENT_INTERVAL = "5000"
 
 # 5. Lancement
 Write-Host "Lancement du Simulateur..."
-java -cp 'out;lib/*' Main
+java -cp 'out;lib/*' Main $args
