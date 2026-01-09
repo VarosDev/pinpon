@@ -32,6 +32,9 @@ PASSWORD = os.getenv("KEYCLOAK_PYTHON_PASSWORD")
 ser = serial.Serial()
 
 def initUART():
+    """
+    Initialise la liaison série avec les paramètres définis
+    """
     ser.port = SERIALPORT
     ser.baudrate = BAUDRATE
     ser.bytesize = serial.EIGHTBITS
@@ -49,10 +52,20 @@ def initUART():
         exit()
 
 def sendUARTMessage(msg):
+    """Envoie un message sur la liaison série
+
+    Args:
+        msg (string): message à envoyer
+    """
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
 
 def get_keycloak_token():
+    """Récupère un token d'accès depuis Keycloak pour l'envoi des coordonées GPS
+
+    Returns:
+        string : Token d'accès
+    """
     global ACCESS_TOKEN
 
     token_url = f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/token"
@@ -74,6 +87,18 @@ def get_keycloak_token():
     return ACCESS_TOKEN
     
 def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
+    """Envoie les données à l'API pour mettre à jour la position des véhicules
+
+    Args:
+        api_url (string): URL de l'API à contacter
+        id_vehicule (int): ID du véhicule en déplacement
+        latitude (float): latitude du véhicule
+        longitude (float): longitude du véhicule
+        timeout (int, optional): Durée du timeout des requêtes en secondes. Defaults to 5.
+
+    Returns:
+        bool: True si succès, False sinon
+    """
     global ACCESS_TOKEN
 
     if ACCESS_TOKEN is None:
@@ -146,6 +171,8 @@ def parse_gps_line(line: str):
 
 
 def input_thread(): # pour le débug
+    """Fonction pour envoyer un message en série pour debug
+    """
     while True:
         msg = input("> ")   # prompt visible
         sendUARTMessage(msg)
