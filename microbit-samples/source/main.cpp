@@ -1,30 +1,41 @@
 #include "MicroBit.h"
 #include "crypto.h"
+#include <base64.h>
 
 MicroBit uBit;
 
 void onData(MicroBitEvent)
 {
-    //uBit.display.scroll("RADIO REC");
     PacketBuffer pb = uBit.radio.datagram.recv();
-    int len = pb.length();
-    
-    uint8_t decrypted[64];
-    chacha20_encrypt(pb.getBytes(), decrypted, len);
 
-    //uBit.display.scroll((char*)data);
+    char frame[128] = {0};
+    memcpy(frame, pb.getBytes(), min(pb.length(), 127));
 
-    char str[64] = {0};
-    memcpy(str, decrypted, len);
-    str[len] = '\0';
-    // Affichage sur l'écran pour debug
-    //uBit.display.scroll("SERIE ENV");
+    // Vérifier encapsulation
+    char* start = strchr(frame, '#');
+    char* end   = strchr(frame, ':');
+    if (!start || !end || end <= start) return;
 
-    // Envoi vers le port série (terminal Python)
-    uBit.serial.send(str);
-    uBit.serial.send("\n");   // pour que Python lise ligne par ligne
+    // Extraire Base64
+    *end = '\0';
+    char* b64 = start + 1;
 
+    // Base64 decode
+    uint8_t encrypted[64];
+    size_t enc_len = base64_decode(b64, encrypted);
+
+    // Déchiffrement
+    uint8_t plaintext[64];
+    chacha20_encrypt(encrypted, plaintext, enc_len);
+
+    // Terminaison propre
+    plaintext[enc_len] = '\0';
+
+    // Envoi clair sur UART
+    uBit.serial.send((char*)plaintext);
+    uBit.serial.send("\n");
 }
+
 
 int main()
 {
@@ -51,11 +62,19 @@ int main()
         uint8_t raw[64] = {0};
         memcpy(raw, (uint8_t*)received.toCharArray(), len);
 
-        // Envoi radio (binaire)
+        // Chiffrement
         uint8_t encrypted[64];
         chacha20_encrypt(raw, encrypted, len);
 
-        PacketBuffer packet(encrypted, len);
+        // conversion base64
+        char b64[128];
+        base64_encode(encrypted, len, b64);
+
+        // encapsulation
+        ManagedString frame = ManagedString("#") + ManagedString(b64) + ManagedString(":");
+
+        // --- envoi radio ---
+        PacketBuffer packet((uint8_t*)frame.toCharArray(), frame.length());
         uBit.radio.datagram.send(packet);
 
         //uBit.display.clear();
