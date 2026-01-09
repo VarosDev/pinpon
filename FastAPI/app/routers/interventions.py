@@ -2,6 +2,7 @@
 Module pour la gestion des interventions.
 Contient les routes API pour créer, lire, mettre à jour et supprimer des interventions.
 """
+import logging
 from datetime import datetime
 from typing import List
 
@@ -14,6 +15,8 @@ from app.database import get_db
 from app.auth import get_current_user
 from app.models.orm_models import Intervention
 from app.models.schemas import InterventionSchema, InterventionUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/interventions",
@@ -92,13 +95,17 @@ def create_intervention(data: InterventionCreate, background_tasks: BackgroundTa
             )
 
         # Mettre à jour le statut de l'incident de "En attente" à "En cours"
-        db.execute(
+        # Une fois les véhicules assignés, l'incident passe en statut "En cours"
+        update_result = db.execute(
             text("UPDATE Incident SET statut = 'En cours' WHERE id_incident = :id"),
             {"id": data.id_incident}
         )
+        logger.info(f"Incident {data.id_incident} status updated to 'En cours' (rows affected: {update_result.rowcount})")
 
         # Commit de toutes les modifications
         db.commit()
+
+        logger.info(f"Intervention {id_intervention} created successfully for incident {data.id_incident}")
 
         # Broadcast updates
         background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})

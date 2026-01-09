@@ -79,6 +79,7 @@ public class IncidentSimulator {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     System.err.println("Thread sleep interrompu");
+                    return;
                 }
                 /*
                 En Java, la méthode Thread.sleep() sert à suspendre l’exécution d’un thread 
@@ -128,9 +129,13 @@ public class IncidentSimulator {
 
             // 2. Envoi API (ApiClient gère l'auth et le retry)
             String endpoint = eventGenerator.getIncidentEndpoint();
-            String response = apiClient.post(endpoint, jsonPayload);
+            try {
+                String response = apiClient.post(endpoint, jsonPayload);
+                System.out.println("-> Envoyé avec succès. Réponse: " + response);
+            } catch (Exception e) {
+                System.err.println("Erreur lors de l'appel POST: " + e.getMessage());
+            }
 
-            System.out.println("   -> Envoyé avec succès. Réponse: " + response);
 
         } catch (Exception e) {
             System.err.println("❌ Erreur IncidentSimulator: " + e.getMessage());
