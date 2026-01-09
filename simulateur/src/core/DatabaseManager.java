@@ -16,7 +16,8 @@ public class DatabaseManager {
     private DatabaseManager() {
         // Chargement configuration Env
         String host = System.getenv().getOrDefault("POSTGRES_HOST", "localhost");
-        String port = System.getenv().getOrDefault("POSTGRES_PORT", "5432");
+        // String port = System.getenv().getOrDefault("POSTGRES_PORT", "5432");
+        String port = "5432";
         String dbName = System.getenv().getOrDefault("POSTGRES_DB", "postgres");
 
         this.url = "jdbc:postgresql://" + host + ":" + port + "/" + dbName;

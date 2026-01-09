@@ -61,10 +61,11 @@ public class VehicleManager {
                 // int count = 0;
                 while (rs.next()) {
                     int id = rs.getInt("id_vehicule");
+                    int idIntervention = rs.getInt("id_intervention");
                     double targetLat = rs.getDouble("target_lat");
                     double targetLon = rs.getDouble("target_lon");
 
-                    updateVehicle(conn, id, targetLat, targetLon);
+                    updateVehicle(conn, id, idIntervention, targetLat, targetLon);
                     // count++;
                 }
                 // System.out.println("[VEHICLE] Récupération BDD - " + count + " véhicules en
@@ -76,48 +77,102 @@ public class VehicleManager {
         }
     }
 
-    private void updateVehicle(Connection conn, int id, double targetLat, double targetLon) {
+    private void updateVehicle(Connection conn, int id, int idIntervention, double incidentLat, double incidentLon) {
         VehicleState state = vehicles.get(id);
 
         if (state == null) {
-            // Initialisation de la position : Caserne ou défaut
+            // Initialisation de la position et de la caserne de rattachement
             double startLat = 45.75;
             double startLon = 4.85;
+            double caserneLat = 45.75;
+            double caserneLon = 4.85;
 
             String query = "SELECT c.latitude, c.longitude FROM Vehicule v JOIN Caserne c ON v.id_caserne = c.id_caserne WHERE v.id_vehicule = ?";
             try (PreparedStatement stmt = conn.prepareStatement(query)) {
                 stmt.setInt(1, id);
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) {
-                        startLat = rs.getDouble("latitude");
-                        startLon = rs.getDouble("longitude");
-                        System.out.println(
-                                "[VEHICLE] ID:" + id + " - Init position caserne: " + startLat + "," + startLon);
+                        caserneLat = rs.getDouble("latitude");
+                        caserneLon = rs.getDouble("longitude");
+                        // On suppose que le véhicule démarre à la caserne s'il n'est pas déjà suivi
+                        startLat = caserneLat;
+                        startLon = caserneLon;
+                        System.out.println("[VEHICLE] ID:" + id + " - Init caserne: " + caserneLat + "," + caserneLon);
                     }
                 }
             } catch (SQLException e) {
                 System.err.println("❌ Erreur init position véhicule " + id + ": " + e.getMessage());
             }
 
-            state = new VehicleState(startLat, startLon);
+            state = new VehicleState(startLat, startLon, caserneLat, caserneLon);
             vehicles.put(id, state);
         }
 
-        if (state.hasArrived(targetLat, targetLon)) {
-            if (!state.arrivedLogged) {
-                System.out.println("[VEHICLE] ID:" + id + " - ARRIVÉ à destination");
-                state.arrivedLogged = true;
-            }
-            return;
+        // --- Machine à états ---
+
+        double effectiveTargetLat = incidentLat;
+        double effectiveTargetLon = incidentLon;
+
+        switch (state.status) {
+            case IDLE:
+                // Transition vers intervention si on est appelé (déjà filtré par la query
+                // appelante)
+                state.status = VehicleStatus.MOVING_TO_INCIDENT;
+                System.out.println(
+                        "[VEHICLE] ID:" + id + " - DÉPART vers incident (" + incidentLat + "," + incidentLon + ")");
+                updateDbStatus(conn, id, "En intervention"); // Update DB
+                break;
+
+            case MOVING_TO_INCIDENT:
+                effectiveTargetLat = incidentLat;
+                effectiveTargetLon = incidentLon;
+
+                if (state.hasArrived(effectiveTargetLat, effectiveTargetLon)) {
+                    state.status = VehicleStatus.WAITING_ON_SITE;
+                    state.arrivalTime = System.currentTimeMillis();
+                    System.out.println("[VEHICLE] ID:" + id + " - ARRIVÉ sur les lieux. Attente 10s...");
+                    updateDbStatus(conn, id, "Sur lieu"); // Optionnel, update DB
+                }
+                break;
+
+            case WAITING_ON_SITE:
+                // On reste sur place
+                effectiveTargetLat = state.lat;
+                effectiveTargetLon = state.lon;
+
+                long timeOnSite = System.currentTimeMillis() - state.arrivalTime;
+                if (timeOnSite >= 10000) { // 10 secondes
+                    state.status = VehicleStatus.RETURNING;
+                    System.out.println("[VEHICLE] ID:" + id + " - MISSION TERMINÉE. Retour caserne...");
+                    updateDbStatus(conn, id, "Retour caserne");
+                }
+                break;
+
+            case RETURNING:
+                effectiveTargetLat = state.caserneLat;
+                effectiveTargetLon = state.caserneLon;
+
+                if (state.hasArrived(effectiveTargetLat, effectiveTargetLon)) {
+                    state.status = VehicleStatus.IDLE;
+                    System.out.println(
+                            "[VEHICLE] ID:" + id + " - RENTRÉ à la caserne. Fin de l'intervention " + idIntervention);
+
+                    // Actions finales en BDD
+                    closeIntervention(conn, idIntervention);
+                    updateDbStatus(conn, id, "Disponible");
+
+                    // On peut retirer le véhicule du suivi local
+                    vehicles.remove(id);
+                    return;
+                }
+                break;
         }
 
-        // Logique de déplacement (Interpolation simple)
-        if (!state.started) {
-            System.out.println("[VEHICLE] ID:" + id + " - Trajet: (" + state.lat + "," + state.lon + ") -> ("
-                    + targetLat + "," + targetLon + ")");
-            state.started = true;
-        }
+        // --- Mouvement ---
+        moveTowards(state, effectiveTargetLat, effectiveTargetLon, id);
+    }
 
+    private void moveTowards(VehicleState state, double targetLat, double targetLon, int id) {
         double dLat = targetLat - state.lat;
         double dLon = targetLon - state.lon;
         double dist = Math.sqrt(dLat * dLat + dLon * dLon);
@@ -130,30 +185,56 @@ public class VehicleManager {
             state.lon += (dLon / dist) * SPEED;
         }
 
-        System.out.println("[VEHICLE] ID:" + id + " - Position: (" + String.format("%.4f", state.lat) + ","
-                + String.format("%.4f", state.lon) + ")");
-
-        // Output JSON formaté (pour WebSocket/SSE éventuel)
-        System.out.printf("JSON_OUTPUT: {\"id_vehicule\": %d, \"latitude\": %.4f, \"longitude\": %.4f}%n", id,
-                state.lat, state.lon);
+        // Output JSON
+        System.out.printf(
+                "JSON_OUTPUT: {\"id_vehicule\": %d, \"latitude\": %.4f, \"longitude\": %.4f, \"status\": \"%s\"}%n",
+                id, state.lat, state.lon, state.status);
 
         // Envoi Série
-        // Format simple : ID;LAT;LON
         String serialMsg = id + ";" + state.lat + ";" + state.lon + "\n";
         serialService.send(serialMsg);
 
-        // Reset arrived flag if we moved
-        state.arrivedLogged = false;
+    }
+
+    private void updateDbStatus(Connection conn, int vehicleId, String status) {
+        String sql = "UPDATE Vehicule SET statut = ? WHERE id_vehicule = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, status);
+            stmt.setInt(2, vehicleId);
+            stmt.executeUpdate();
+            System.out.println("   -> DB Update Véhicule " + vehicleId + " : " + status);
+        } catch (SQLException e) {
+            System.err.println("❌ Erreur update statut véhicule: " + e.getMessage());
+        }
+    }
+
+    private void closeIntervention(Connection conn, int interventionId) {
+        // Mettre statut TERMINE et heure_fin
+        String sql = "UPDATE Intervention SET statut = 'TERMINE', heure_fin = CURRENT_TIMESTAMP WHERE id_intervention = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, interventionId);
+            stmt.executeUpdate();
+            System.out.println("   -> DB Update Intervention " + interventionId + " : TERMINE");
+        } catch (SQLException e) {
+            System.err.println("❌ Erreur clôture intervention: " + e.getMessage());
+        }
+    }
+
+    private enum VehicleStatus {
+        IDLE, MOVING_TO_INCIDENT, WAITING_ON_SITE, RETURNING
     }
 
     private static class VehicleState {
         double lat, lon;
-        boolean started = false;
-        boolean arrivedLogged = false;
+        double caserneLat, caserneLon;
+        VehicleStatus status = VehicleStatus.IDLE;
+        long arrivalTime = 0;
 
-        VehicleState(double lat, double lon) {
+        VehicleState(double lat, double lon, double caserneLat, double caserneLon) {
             this.lat = lat;
             this.lon = lon;
+            this.caserneLat = caserneLat;
+            this.caserneLon = caserneLon;
         }
 
         boolean hasArrived(double targetLat, double targetLon) {
