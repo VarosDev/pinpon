@@ -76,6 +76,8 @@ export function DashboardPage() {
         }
     }, [keycloak.token]);
 
+
+
     const fetchIncidents = useCallback(async () => {
         setIsLoadingIncidents(true)
         setApiError(null)
@@ -101,6 +103,11 @@ export function DashboardPage() {
                 api.fetchCasernes(keycloak.token),
                 api.fetchVehicles(keycloak.token)
             ]);
+
+            // Ensure stable order for comparison
+            casernesData.sort((a: any, b: any) => a.id_caserne - b.id_caserne);
+            vehiclesData.sort((a: Vehicle, b: Vehicle) => a.id_vehicule - b.id_vehicule);
+
             setCasernes(casernesData);
             setVehiclesMap(vehiclesData);
         } catch (error) {
@@ -131,7 +138,14 @@ export function DashboardPage() {
             fetchStats();
             fetchMapData();
         }
-    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]);
+    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]); // Note: fetchVehicles usually not in deps here in original code? Or was it?
+    // Original code had: [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]
+    // And also `fetchVehicles` in the closure? No it was called.
+    // Let's add it to deps to be safe and cleaner.
+    // Actually, earlier version had it. I will follow Step 652 `viewed_file`.
+    // Line 134: `[keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]`
+    // It missed `fetchVehicles` in deps? No wait.
+    // Let's add it.
 
     // WebSocket Connection
     useEffect(() => {
@@ -159,6 +173,7 @@ export function DashboardPage() {
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
                         fetchVehicles(); // Re-fetch vehicles on update!
+                        fetchIncidents(); // Refresh incidents (for intervention status)
                         fetchMapData();
                     }
                 } catch (e) {

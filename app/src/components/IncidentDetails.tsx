@@ -35,7 +35,12 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles, onVe
     useEffect(() => {
         const loadVehicles = async () => {
             if (!keycloak.token || !incident.id_incident) return;
-            setIsLoadingVehicles(true);
+
+            // Only show loading state if we don't have vehicles yet to prevent flickering on updates
+            if (assignedVehicles.length === 0) {
+                setIsLoadingVehicles(true);
+            }
+
             try {
                 // 1. Find the intervention for this incident
                 const interventions = await api.fetchInterventions(keycloak.token, undefined, incident.id_incident);

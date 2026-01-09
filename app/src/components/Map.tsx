@@ -46,6 +46,7 @@ interface Vehicle {
     longitude?: number;
     statut: string;
     id_type_engin?: number;
+    statut_intervention?: string;
 }
 
 // Controller component to handle map animations
@@ -151,7 +152,7 @@ export function Map({ incidents, casernes, vehicules, selectedIncident, selected
 
                 <MarkerClusterGroup>
                     {incidents && incidents.map((incident) => (
-                        incident.latitude && incident.longitude ? (
+                        incident.latitude && incident.longitude && incident.statut !== 'Terminé' ? (
                             <Marker
                                 key={`inc-${incident.id_incident}`}
                                 position={[incident.latitude, incident.longitude]}
@@ -196,7 +197,9 @@ export function Map({ incidents, casernes, vehicules, selectedIncident, selected
                                     <div className="p-1">
                                         <span className="font-bold block text-sm text-green-600">Véhicule #{vehicule.id_vehicule}</span>
                                         <p className="text-xs m-0 font-bold">{vehicule.immatriculation}</p>
-                                        <p className="text-xs text-gray-500">{vehicule.statut}</p>
+                                        <p className="text-xs text-gray-500">
+                                            {vehicule.statut === 'Disponible' ? 'Disponible' : (vehicule.statut_intervention || vehicule.statut)}
+                                        </p>
                                     </div>
                                 </Popup>
                             </Marker>

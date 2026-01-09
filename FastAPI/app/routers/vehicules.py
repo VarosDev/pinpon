@@ -30,6 +30,9 @@ def get_vehicules(
     capacite: int | None = None,
     db: Session = Depends(get_db)
 ):
+    from app.models.orm_models import Vehicule, VehiculeIntervention, Intervention
+    
+    # Query vehicles with filters
     query = db.query(Vehicule)
     
     if immatriculation:
@@ -45,7 +48,24 @@ def get_vehicules(
     if id_brigade:
         query = query.filter(Vehicule.id_brigade == id_brigade)
         
-    return query.all()
+    results = query.all()
+
+    # Query active intervention statuses separately to avoid duplicates from history
+    active_statuses = db.query(VehiculeIntervention.id_vehicule, Intervention.statut)\
+        .join(Intervention, VehiculeIntervention.id_intervention == Intervention.id_intervention)\
+        .filter(Intervention.statut != 'Terminé')\
+        .all()
+    
+    status_map = {v_id: status for v_id, status in active_statuses}
+    
+    vehicules_list = []
+    for veh in results:
+        v_data = VehiculeSchema.model_validate(veh)
+        # Assign intervention status if exists in map
+        v_data.statut_intervention = status_map.get(veh.id_vehicule)
+        vehicules_list.append(v_data)
+        
+    return vehicules_list
 
 @router.get("/{vehicule_id}", response_model=VehiculeSchema)
 def get_vehicule(vehicule_id: int, db: Session = Depends(get_db)):

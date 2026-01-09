@@ -65,6 +65,7 @@ class VehiculeUpdate(VehiculeBase):
 
 class VehiculeSchema(VehiculeBase):
     id_vehicule: int
+    statut_intervention: str | None = None
     
     class Config:
         from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic
@@ -145,6 +146,7 @@ class IncidentUpdate(IncidentBase):
 
 class IncidentSchema(IncidentBase):
     id_incident: int
+    statut_intervention: str | None = None
 
     class Config:
         from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic

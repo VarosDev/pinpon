@@ -32,13 +32,21 @@ Grâce à response_model :
 - La doc est auto-générée
 - Les types sont clairs
 """
+from app.models.orm_models import Incident, Intervention
+
+# ...
+
 @router.get("", response_model=list[IncidentSchema])
 def get_incidents(
     statut: str | None = None,
     id_type_incident: int | None = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(Incident)
+    """
+    Récupère la liste des incidents avec le statut de l'intervention associée.
+    """
+    query = db.query(Incident, Intervention.statut.label("statut_intervention")) \
+        .outerjoin(Intervention, Incident.id_incident == Intervention.id_incident)
     
     # Filtres dynamiques
     if statut:
@@ -46,7 +54,18 @@ def get_incidents(
     if id_type_incident:
         query = query.filter(Incident.id_type_incident == id_type_incident)
         
-    return query.all()
+    results = query.all()
+    
+    # Mapping manuel pour inclure le champ statut_intervention
+    incidents_list = []
+    for inc, stat_inter in results:
+        # On crée une copie des données de l'incident
+        inc_data = IncidentSchema.model_validate(inc)
+        # On ajoute le statut de l'intervention
+        inc_data.statut_intervention = stat_inter
+        incidents_list.append(inc_data)
+
+    return incidents_list
 
 @router.get("/{incident_id}", response_model=IncidentSchema)
 def get_incident(incident_id: int, db: Session = Depends(get_db)):

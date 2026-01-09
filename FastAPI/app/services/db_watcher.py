@@ -2,7 +2,7 @@
 import asyncio
 from sqlalchemy.orm import Session
 from app.database import SessionLocal
-from app.models.orm_models import Vehicule, Incident
+from app.models.orm_models import Vehicule, Incident, Intervention
 from app.websocket_manager import manager
 import hashlib
 
@@ -26,13 +26,19 @@ class DatabaseWatcher:
 
     def get_incidents_state_hash(self, db: Session) -> str:
         """
-        Computes a hash of the current state of incidents (id, status).
+        Computes a hash of the current state of incidents AND interventions.
         """
         incidents = db.query(Incident).order_by(Incident.id_incident).all()
+        interventions = db.query(Intervention).order_by(Intervention.id_intervention).all()
+        
         state_string = ""
         for i in incidents:
             # We care about new incidents and status changes
-            state_string += f"{i.id_incident}:{i.statut}|"
+            state_string += f"INC:{i.id_incident}:{i.statut}|"
+            
+        for iv in interventions:
+            # We also care about intervention status changes (En route, Sur lieux...)
+            state_string += f"INT:{iv.id_intervention}:{iv.statut}|"
         
         return hashlib.md5(state_string.encode()).hexdigest()
 
