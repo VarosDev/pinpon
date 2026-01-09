@@ -91,6 +91,12 @@ def create_intervention(data: InterventionCreate, background_tasks: BackgroundTa
                 {"id": vehicule_id}
             )
 
+        # Mettre à jour le statut de l'incident de "En attente" à "En cours"
+        db.execute(
+            text("UPDATE Incident SET statut = 'En cours' WHERE id_incident = :id"),
+            {"id": data.id_incident}
+        )
+
         # Commit de toutes les modifications
         db.commit()
 
