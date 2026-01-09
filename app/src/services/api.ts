@@ -16,8 +16,6 @@ export interface Vehicle {
     latitude?: number;
     longitude?: number;
     id_type_engin?: number;
-    latitude: number;
-    longitude: number;
 }
 
 const API_URL = 'http://localhost:8000/api';
