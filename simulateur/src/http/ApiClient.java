@@ -26,7 +26,6 @@ import java.io.InputStream;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
-
 public class ApiClient {
 
     private final String baseUrl;
@@ -42,12 +41,12 @@ public class ApiClient {
     private String accessToken;
 
     public ApiClient(String baseUrl,
-                     String kcUrl,
-                     String kcRealm,
-                     String kcUser,
-                     String kcPassword,
-                     String kcClientId,
-                     String kcClientSecret) {
+            String kcUrl,
+            String kcRealm,
+            String kcUser,
+            String kcPassword,
+            String kcClientId,
+            String kcClientSecret) {
 
         this.baseUrl = stripSlash(baseUrl); // Permet de retirer le slash final s'il y en a un
         this.kcUrl = stripSlash(kcUrl); // Permet de retirer le slash final s'il y en a un
@@ -88,8 +87,7 @@ public class ApiClient {
                     .POST(HttpRequest.BodyPublishers.ofString(form.toString()))
                     .build();
 
-            HttpResponse<String> response =
-                    client.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
                 System.err.println("Keycloak auth failed:");
@@ -120,8 +118,7 @@ public class ApiClient {
                 .GET()
                 .build();
 
-        HttpResponse<String> response =
-                client.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() == 401) {
             if (!authenticate()) {
@@ -132,15 +129,16 @@ public class ApiClient {
 
         if (response.statusCode() >= 300) {
             throw new RuntimeException(
-                    "API error " + response.statusCode() + ": " + response.body()
-            );
+                    "API error " + response.statusCode() + ": " + response.body());
         }
 
         return response.body();
     }
+
     /**
      * Envoie une requête POST avec un body JSON à l'API protégée par Bearer token.
-     * @param path Endpoint, ex: "/api/casernes"
+     * 
+     * @param path     Endpoint, ex: "/api/casernes"
      * @param jsonBody Corps de la requête JSON sous forme de String
      * @return Réponse de l'API en String
      * @throws Exception si la requête échoue
@@ -162,14 +160,12 @@ public class ApiClient {
         conn.setDoOutput(true);
 
         System.out.println("Envoi POST à " + targetUri);
-        System.out.println("Body: " + jsonBody);
+        // System.out.println("Body: " + jsonBody);
 
         // Envoi du JSON
         try (OutputStream os = conn.getOutputStream()) {
             os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
         }
-
-
 
         // TOUJOURS lire le code en premier
         int code = conn.getResponseCode();
@@ -203,15 +199,11 @@ public class ApiClient {
         // Gestion erreurs API
         if (code >= 400) {
             throw new RuntimeException(
-                    "API POST error " + code + ": " + response
-            );
+                    "API POST error " + code + ": " + response);
         }
 
         return response.toString();
     }
-
-
-
 
     // =========================
     // HELPERS
@@ -224,22 +216,28 @@ public class ApiClient {
         return v.endsWith("/") ? v.substring(0, v.length() - 1) : v;
     }
 
-    private static String extractAccessToken(String json) throws Exception { // Extrait le token d'accès de la réponse JSON
+    private static String extractAccessToken(String json) throws Exception { // Extrait le token d'accès de la réponse
+                                                                             // JSON
         ObjectMapper mapper = new ObjectMapper();
         JsonNode node = mapper.readTree(json);
         return node.get("access_token").asText();
     }
 
-    private static SSLContext insecureSslContext() { // Accepte tous les certificats SSL (même invalides) pour ignorer le certificat auto-signé
+    private static SSLContext insecureSslContext() { // Accepte tous les certificats SSL (même invalides) pour ignorer
+                                                     // le certificat auto-signé
         try {
-            TrustManager[] trustAll = new TrustManager[]{
-                new X509TrustManager() {
-                    public void checkClientTrusted(X509Certificate[] c, String a) {}
-                    public void checkServerTrusted(X509Certificate[] c, String a) {}
-                    public X509Certificate[] getAcceptedIssuers() {
-                        return new X509Certificate[0];
+            TrustManager[] trustAll = new TrustManager[] {
+                    new X509TrustManager() {
+                        public void checkClientTrusted(X509Certificate[] c, String a) {
+                        }
+
+                        public void checkServerTrusted(X509Certificate[] c, String a) {
+                        }
+
+                        public X509Certificate[] getAcceptedIssuers() {
+                            return new X509Certificate[0];
+                        }
                     }
-                }
             };
 
             SSLContext ctx = SSLContext.getInstance("TLS");
@@ -250,11 +248,13 @@ public class ApiClient {
             throw new RuntimeException(e);
         }
     }
+
     // =========================
     // HEALTHCHECK
     // =========================
     /**
      * Vérifie si le backend est prêt.
+     * 
      * @return true si l'API répond, false sinon
      */
     public boolean healthCheck() {
@@ -265,8 +265,7 @@ public class ApiClient {
                     .GET()
                     .build();
 
-            HttpResponse<String> response =
-                    client.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             // Retourne true si code < 300
             return response.statusCode() < 300;
