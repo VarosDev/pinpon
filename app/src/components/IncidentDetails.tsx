@@ -8,9 +8,20 @@ interface IncidentDetailsProps {
     onClose: () => void;
     onUpdate: () => void; // Called when incident or vehicles change
     allVehicles: Vehicle[] | null;
+    onVehicleSelect?: (vehicle: Vehicle) => void;
 }
 
-export function IncidentDetails({ incident, onClose, onUpdate, allVehicles }: IncidentDetailsProps) {
+const VEHICLE_TYPES: Record<number, string> = {
+    1: 'VSAV',
+    2: 'VRM',
+    3: 'FPT',
+    4: 'EPA',
+    5: 'VSR',
+    6: 'VL',
+    7: 'CCF',
+};
+
+export function IncidentDetails({ incident, onClose, onUpdate, allVehicles, onVehicleSelect }: IncidentDetailsProps) {
     const { keycloak } = useKeycloak();
     const [status, setStatus] = useState(incident.statut);
     const [assignedVehicles, setAssignedVehicles] = useState<Vehicle[]>([]);
@@ -18,29 +29,31 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles }: In
     const [isAssigning, setIsAssigning] = useState(false);
     const [isStatusOpen, setIsStatusOpen] = useState(false);
 
+    const [idIntervention, setIdIntervention] = useState<number | null>(null);
+
     // Load assigned vehicles
     useEffect(() => {
         const loadVehicles = async () => {
             if (!keycloak.token || !incident.id_incident) return;
             setIsLoadingVehicles(true);
             try {
-                // We need an endpoint to get vehicles for an incident
-                // Assuming api.fetchVehiclesOnIncident returns a list of vehicles (or links)
-                // If it returns links, we might need to map them to actual vehicle objects from allVehicles
-                // But let's assume api returns populated vehicle objects for now, or we match by ID.
-                const linkedVehicles = await api.fetchVehiclesOnIncident(keycloak.token, incident.id_incident);
+                // 1. Find the intervention for this incident
+                const interventions = await api.fetchInterventions(keycloak.token, undefined, incident.id_incident);
+                const intervention = interventions.find((i: any) => i.id_incident === incident.id_incident);
 
-                // If the API returns VehiculeIntervention objects, we need to extract vehicle IDs and find them in allVehicles
-                // Let's assume the API returns a list of { id_vehicule, ... }
-                // We'll filter allVehicles to find the matching ones. 
-                // Wait, api.fetchVehiclesOnIncident returns what? Let's check api.ts or infer.
-                // The backend Router returns List[VehiculeInterventionSchema].
-                // So we get [{ id_vehicule: 1, id_intervention: X, ... }, ...]
+                if (intervention) {
+                    setIdIntervention(intervention.id_intervention);
+                    // 2. Fetch vehicles for the intervention
+                    const linkedVehicles = await api.fetchVehiclesOnIncident(keycloak.token, intervention.id_intervention);
 
-                if (allVehicles) {
-                    const assignedIds = new Set(linkedVehicles.map((v: any) => v.id_vehicule));
-                    const vehicles = allVehicles.filter(v => assignedIds.has(v.id_vehicule));
-                    setAssignedVehicles(vehicles);
+                    if (allVehicles) {
+                        const assignedIds = new Set(linkedVehicles.map((v: any) => v.id_vehicule));
+                        const vehicles = allVehicles.filter(v => assignedIds.has(v.id_vehicule));
+                        setAssignedVehicles(vehicles);
+                    }
+                } else {
+                    setIdIntervention(null);
+                    setAssignedVehicles([]);
                 }
             } catch (error) {
                 console.error("Failed to load assigned vehicles", error);
@@ -63,9 +76,12 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles }: In
     };
 
     const handleAssignVehicle = async (vehicleId: number) => {
-        if (!keycloak.token) return;
+        if (!keycloak.token || !idIntervention) {
+            alert("Impossible d'assigner : intervention non trouvée.");
+            return;
+        }
         try {
-            await api.assignVehicleToIncident(keycloak.token, vehicleId, incident.id_incident);
+            await api.assignVehicleToIncident(keycloak.token, vehicleId, idIntervention);
             // Refresh assigned vehicles
             // Optimistically update?
             if (allVehicles) {
@@ -193,7 +209,7 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles }: In
                                         onClick={() => handleAssignVehicle(v.id_vehicule)}
                                         className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-700 text-xs text-slate-300 flex justify-between items-center group"
                                     >
-                                        <span>{v.immatriculation} (Type {v.id_type_engin})</span>
+                                        <span>{v.immatriculation} ({v.id_type_engin ? (VEHICLE_TYPES[v.id_type_engin] || v.id_type_engin) : '-'})</span>
                                         <Plus size={12} className="opacity-0 group-hover:opacity-100 text-indigo-400" />
                                     </button>
                                 )) : (
@@ -208,15 +224,21 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles }: In
                             <div className="text-xs text-slate-500 text-center py-2">Chargement...</div>
                         ) : assignedVehicles.length > 0 ? (
                             assignedVehicles.map(v => (
-                                <div key={v.id_vehicule} className="flex items-center justify-between p-2 bg-slate-800/50 rounded border border-slate-700/50">
+                                <div
+                                    key={v.id_vehicule}
+                                    onClick={() => onVehicleSelect?.(v)}
+                                    className="flex items-center justify-between p-2 bg-slate-800/50 rounded border border-slate-700/50 cursor-pointer hover:bg-slate-700/50 hover:border-slate-600 transition-all group"
+                                >
                                     <div className="flex items-center gap-2">
-                                        <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                                        <div className="h-2 w-2 rounded-full bg-green-500 group-hover:scale-125 transition-transform"></div>
                                         <div className="flex flex-col">
                                             <span className="text-xs font-medium text-slate-200">{v.immatriculation}</span>
-                                            <span className="text-[10px] text-slate-500">Type {v.id_type_engin}</span>
+                                            <span className="text-[10px] text-slate-500">
+                                                {v.id_type_engin ? (VEHICLE_TYPES[v.id_type_engin] || `Type ${v.id_type_engin}`) : '-'}
+                                            </span>
                                         </div>
                                     </div>
-                                    {/* Actions on assigned vehicle could go here (e.g. unassign) */}
+                                    <MapPin size={14} className="text-slate-600 group-hover:text-indigo-400 transition-colors" />
                                 </div>
                             ))
                         ) : (

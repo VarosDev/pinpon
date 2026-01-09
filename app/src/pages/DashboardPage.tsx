@@ -19,6 +19,25 @@ import '../App.css'
 
 import { IncidentCreationModal } from '@/components/IncidentCreationModal'
 
+// Debug Component
+function ConnectionStatus({ isConnected, lastMessage }: { isConnected: boolean; lastMessage: string | null }) {
+    return (
+        <div className="fixed bottom-4 right-4 bg-slate-900 border border-slate-700 p-3 rounded-lg shadow-xl z-50 text-xs font-mono">
+            <div className="flex items-center gap-2 mb-1">
+                <div className={`h-2 w-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                <span className={isConnected ? 'text-green-400' : 'text-red-400'}>
+                    {isConnected ? 'WS Connecté' : 'WS Déconnecté'}
+                </span>
+            </div>
+            {lastMessage && (
+                <div className="text-slate-400 max-w-[200px] truncate">
+                    Dernier msg: {lastMessage}
+                </div>
+            )}
+        </div>
+    );
+}
+
 export function DashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
@@ -42,6 +61,10 @@ export function DashboardPage() {
     // Modal State
     const [isCreationModalOpen, setIsCreationModalOpen] = useState(false);
 
+    // Debug State
+    const [wsConnected, setWsConnected] = useState(false);
+    const [lastWsMessage, setLastWsMessage] = useState<string | null>(null);
+
     const fetchStats = useCallback(async () => {
         try {
             if (!keycloak.token) return;
@@ -52,7 +75,7 @@ export function DashboardPage() {
                 api.fetchOngoingAlerts(keycloak.token)
             ]);
 
-            setAvailableVehiclesCount(vehicles.length)
+            setAvailableVehiclesCount(vehicles.filter((v: any) => v.statut === 'Disponible').length)
             setNewAlertsCount(newAlerts.length)
             setOngoingIncidentsCount(ongoing.length)
 
@@ -140,12 +163,14 @@ export function DashboardPage() {
 
             ws.onopen = () => {
                 console.log("Connecté au serveur WebSocket");
+                setWsConnected(true);
             };
 
             ws.onmessage = (event) => {
                 try {
                     const message = JSON.parse(event.data);
                     console.log("Message WebSocket reçu:", message);
+                    setLastWsMessage(`${message.type} (${new Date().toLocaleTimeString()})`);
 
                     if (message.type === "UPDATE_INCIDENTS") {
                         fetchIncidents();
@@ -163,6 +188,7 @@ export function DashboardPage() {
 
             ws.onclose = () => {
                 console.log("Déconnecté du serveur WebSocket, tentative de reconnexion...");
+                setWsConnected(false);
                 reconnectTimeout = setTimeout(connect, 3000);
             };
         };
@@ -230,6 +256,7 @@ export function DashboardPage() {
             ongoingIncidentsCount={ongoingIncidentsCount}
             onNewIncidentClick={() => setIsCreationModalOpen(true)}
         >
+            <ConnectionStatus isConnected={wsConnected} lastMessage={lastWsMessage} />
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
                 {/* Main Map Area */}
                 <div className="lg:col-span-9 h-[60vh] lg:h-full min-h-[400px] relative">
@@ -268,6 +295,7 @@ export function DashboardPage() {
                                     fetchStats();
                                     fetchMapData();
                                 }}
+                                onVehicleSelect={(vehicle) => setSelectedVehicle(vehicle)}
                             />
                         ) : (
                             <>
