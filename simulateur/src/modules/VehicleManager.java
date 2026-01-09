@@ -162,6 +162,7 @@ public class VehicleManager {
                     closeIntervention(conn, idIntervention);
                     removeVehicleFromIntervention(conn, id, idIntervention);
                     updateDbStatusVehicle(conn, id, "Disponible");
+                    updateDbStatusIncidentFromIntervention(conn, idIntervention, "Terminé");
                     // On peut retirer le véhicule du suivi local
                     vehicles.remove(id);
                     return;
@@ -206,6 +207,19 @@ public class VehicleManager {
             System.out.println("   -> DB Update Véhicule " + vehicleId + " : " + status);
         } catch (SQLException e) {
             System.err.println("❌ Erreur update statut véhicule: " + e.getMessage());
+        }
+    }
+
+    // Nouvelle méthode pour modifier le statut d'un incident via l'ID intervention
+    private void updateDbStatusIncidentFromIntervention(Connection conn, int interventionId, String status) {
+        String sql = "UPDATE Incident SET statut = ? WHERE id_incident = (SELECT id_incident FROM Intervention WHERE id_intervention = ?)";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, status);
+            stmt.setInt(2, interventionId);
+            stmt.executeUpdate();
+            System.out.println("   -> DB Update Incident (via Interv " + interventionId + ") : " + status);
+        } catch (SQLException e) {
+            System.err.println("❌ Erreur update statut incident: " + e.getMessage());
         }
     }
 
