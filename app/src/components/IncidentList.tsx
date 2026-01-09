@@ -134,7 +134,7 @@ export function IncidentList({ incidents, isLoading, error, onIncidentClick, lim
                                         </span>
                                     </div>
                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusColor(incident.statut)} uppercase tracking-wider`}>
-                                        {incident.statut === "En attente" ? "NOUVEAU" : incident.statut}
+                                        {incident.statut}
                                     </span>
                                 </div>
 

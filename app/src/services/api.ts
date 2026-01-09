@@ -45,6 +45,7 @@ export const api = {
 
         // Removed status="Disponible" filter to fetch all vehicles as requested for map
         const response = await fetch(`${API_URL}/vehicules`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
