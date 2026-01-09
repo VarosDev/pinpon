@@ -16,7 +16,7 @@ public class VehicleRequirementMapper {
         "TECH",  List.of("EPA", "FPT"),         // Risques technologiques : 1 EPA + 1 FPT
         "SAUV",  List.of("VSR", "FPT"),         // Sauvetages : 1 VSR + 1 FPT
         "INFRA", List.of("VSR"),                // Infrastructures : 1 VSR
-        "ENV",   List.of("VSR"),         // Environnement : 1 FPT + 1 VSR
+        "ENV",   List.of("FPT", "VSR"),         // Environnement : 1 FPT + 1 VSR
         "TEST",  List.of("VRM", "VL")           // Tests : 1 VRM + 1 VL
     );
 
