@@ -18,7 +18,7 @@ public class VehicleManager {
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final Map<Integer, VehicleState> vehicles = new HashMap<>();
-    private static final double SPEED = 0.001; // Degrés par tick (~100m) - Utilisé en fallback ou vitesse de saut
+    private static final double SPEED = 0.002 / 15; // Ajusté pour 200ms (était 0.002 pour 3000ms)
     private final SerialService serialService;
     private final RoutingService routingService;
 
@@ -39,8 +39,8 @@ public class VehicleManager {
             System.out.println("⚠️ Série non connecté (Mode simulation sans matériel)");
         }
 
-        // Rafraichissement toutes les 3 secondes comme demande
-        scheduler.scheduleAtFixedRate(this::tick, 0, 3000, TimeUnit.MILLISECONDS);
+        // Rafraichissement toutes les 200ms pour fluidité (5 FPS)
+        scheduler.scheduleAtFixedRate(this::tick, 0, 200, TimeUnit.MILLISECONDS);
     }
 
     private void tick() {
@@ -141,7 +141,7 @@ public class VehicleManager {
                 effectiveTargetLon = state.lon;
 
                 long timeOnSite = System.currentTimeMillis() - state.arrivalTime;
-                if (timeOnSite >= 10000) { 
+                if (timeOnSite >= 10000) {
                     state.status = VehicleStatus.RETURNING;
                     System.out.println("[VEHICLE] ID:" + id + " - MISSION TERMINÉE. Retour caserne...");
                     updateDbStatusIntervention(conn, idIntervention, "Retour caserne");
@@ -184,8 +184,8 @@ public class VehicleManager {
             double dLat = nextPoint[0] - state.lat;
             double dLon = nextPoint[1] - state.lon;
             double dist = Math.sqrt(dLat * dLat + dLon * dLon);
-            
-            double routeSpeed = SPEED * 2; 
+
+            double routeSpeed = SPEED * 2;
 
             if (dist <= routeSpeed) {
                 state.lat = nextPoint[0];
@@ -299,7 +299,7 @@ public class VehicleManager {
         double caserneLat, caserneLon;
         VehicleStatus status = VehicleStatus.IDLE;
         long arrivalTime = 0;
-        
+
         List<double[]> path = null;
         int pathIndex = 0;
 
@@ -318,17 +318,3 @@ public class VehicleManager {
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
