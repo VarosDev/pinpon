@@ -71,8 +71,10 @@ int main()
         chacha20_encrypt(raw, encrypted, len);
 
         // conversion base64
-        char b64[128];
+        char b64[128] = {0};
+        int b64_len = 4 * ((len + 2) / 3);
         base64_encode(encrypted, len, b64);
+        b64[b64_len] = '\0';
 
         // encapsulation
         ManagedString frame = ManagedString("#") + ManagedString(b64) + ManagedString(":");
