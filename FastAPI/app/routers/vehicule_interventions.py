@@ -63,13 +63,8 @@ def create_vehicule_intervention(link_in: VehiculeInterventionCreate, background
     
     return new_link
 
-<<<<<<< HEAD
-@router.delete("/{id_vehicule}/{id_intervention}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_vehicule_intervention(id_vehicule: int, id_intervention: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-=======
 @router.delete("/{id_vehicule}/{id_intervention}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
-def delete_vehicule_intervention(id_vehicule: int, id_intervention: int, db: Session = Depends(get_db)):
->>>>>>> feature/droits-acces-api-keycloak
+def delete_vehicule_intervention(id_vehicule: int, id_intervention: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     link = db.query(VehiculeIntervention).filter(
         VehiculeIntervention.id_vehicule == id_vehicule,
         VehiculeIntervention.id_intervention == id_intervention
