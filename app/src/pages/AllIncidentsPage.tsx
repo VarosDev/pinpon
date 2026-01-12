@@ -3,7 +3,8 @@ import { useKeycloak } from '@react-keycloak/web'
 import { Loader2, ArrowLeft, MapPin, Clock, AlertTriangle, CheckCircle2, Flame, Droplets, Zap } from "lucide-react"
 import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/DashboardLayout'
-import { api } from '@/services/api'
+import { api, type Vehicle, type Incident } from '@/services/api'
+import { IncidentDetails } from '@/components/IncidentDetails'
 
 // Helper for status colors (duplicated for now, could be in utils)
 const getStatusColor = (status: string) => {
@@ -36,15 +37,20 @@ export function AllIncidentsPage() {
     const [newAlertsCount, setNewAlertsCount] = useState<number | undefined>(undefined)
     const [ongoingIncidentsCount, setOngoingIncidentsCount] = useState<number | undefined>(undefined)
 
+    // Details View State
+    const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null)
+    const [vehicles, setVehicles] = useState<Vehicle[] | null>(null)
+
     const fetchStats = async () => {
         try {
             if (!keycloak.token) return;
-            const [vehicles, newAlerts, ongoing] = await Promise.all([
+            const [vehiclesData, newAlerts, ongoing] = await Promise.all([
                 api.fetchVehicles(keycloak.token),
                 api.fetchNewAlerts(keycloak.token),
                 api.fetchOngoingAlerts(keycloak.token)
             ]);
-            setAvailableVehiclesCount(vehicles.filter((v: any) => v.statut === 'Disponible').length)
+            setVehicles(vehiclesData); // Store all vehicles for details view
+            setAvailableVehiclesCount(vehiclesData.filter((v: any) => v.statut === 'Disponible').length)
             setNewAlertsCount(newAlerts.length)
             setOngoingIncidentsCount(ongoing.length)
         } catch (error) {
@@ -129,21 +135,35 @@ export function AllIncidentsPage() {
             ongoingIncidentsCount={ongoingIncidentsCount}
         >
             <div className="flex flex-col h-full gap-6">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => navigate('/qg')}
-                        className="p-2 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-300 transition-colors"
-                    >
-                        <ArrowLeft className="h-5 w-5" />
-                    </button>
-                    <div>
-                        <h1 className="text-2xl font-bold text-white tracking-tight">Toutes les interventions</h1>
-                        <p className="text-slate-400 text-sm">Vue détaillée de l'historique des incidents</p>
+                {!selectedIncident && (
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => navigate('/qg')}
+                            className="p-2 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-300 transition-colors"
+                        >
+                            <ArrowLeft className="h-5 w-5" />
+                        </button>
+                        <div>
+                            <h1 className="text-2xl font-bold text-white tracking-tight">Toutes les interventions</h1>
+                            <p className="text-slate-400 text-sm">Vue détaillée de l'historique des incidents</p>
+                        </div>
                     </div>
-                </div>
+                )}
 
-                <div className="bg-slate-800/50 border border-slate-700 rounded-2xl overflow-hidden flex-1 shadow-xl backdrop-blur-sm">
-                    {isLoading ? (
+                <div className="bg-slate-800/50 border border-slate-700 rounded-2xl overflow-hidden flex-1 shadow-xl backdrop-blur-sm relative">
+                    {selectedIncident ? (
+                        <div className="absolute inset-0 p-4">
+                            <IncidentDetails
+                                incident={selectedIncident}
+                                allVehicles={vehicles}
+                                onClose={() => setSelectedIncident(null)}
+                                onUpdate={() => {
+                                    fetchIncidents();
+                                    fetchStats();
+                                }}
+                            />
+                        </div>
+                    ) : isLoading ? (
                         <div className="flex items-center justify-center h-64">
                             <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
                         </div>
@@ -198,7 +218,10 @@ export function AllIncidentsPage() {
                                                 </span>
                                             </td>
                                             <td className="p-4 text-right">
-                                                <button className="text-xs font-medium text-indigo-400 hover:text-indigo-300 hover:underline">
+                                                <button
+                                                    onClick={() => setSelectedIncident(incident)}
+                                                    className="text-xs font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
+                                                >
                                                     Détails
                                                 </button>
                                             </td>
