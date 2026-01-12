@@ -32,16 +32,7 @@ public class SerialService {
                         1000,
                         0);
                 outputStream = serialPort.getOutputStream();
-                byte[] buffer = new byte[248];
-                for (int i = 0; i < 248; i++) {
-                    buffer[i] = 'a';
-                }
-                buffer[245] = '\n';
-                System.out.println("size writen:" + serialPort.writeBytes(buffer, 247));
-                System.out.println(serialPort.bytesAvailable());
-                System.out.println("size: " + serialPort.readBytes(buffer, 246));
-                System.out.println(new String(buffer));
-                System.out.println(serialPort.bytesAvailable());
+                System.out.println("✅ Flux de sortie série initialisé.");
                 return true;
             } else {
                 System.err
@@ -64,20 +55,25 @@ public class SerialService {
 
     public void send(String message) {
         if (outputStream == null || !serialPort.isOpen()) {
-            // Tentative de reconnexion ?
             System.err.println("⚠️ Port fermé, impossible d'envoyer : " + message);
             return;
         }
 
         try {
-            // On ajoute \n comme attendu par server.py
-            String payload = message + "\n";
-            outputStream.write(payload.getBytes(StandardCharsets.UTF_8));
+            // Envoi
+            outputStream.write(message.getBytes(StandardCharsets.UTF_8));
             outputStream.flush();
-            System.out.println("Série envoyé : " + message);
-            byte[] buffer = new byte[payload.length()];
-            serialPort.readBytes(buffer, payload.length() - 1);
-            System.out.println("📥 Série reçu : " + new String(buffer));
+            System.out.println("Série envoyé : " + message.trim());
+
+            // Lecture de l'écho (optionnel, pour debug)
+            // On attend un peu pour laisser le temps au uBit de répondre
+            // Thread.sleep(50);
+            // if (serialPort.bytesAvailable() > 0) {
+            // byte[] buffer = new byte[serialPort.bytesAvailable()];
+            // serialPort.readBytes(buffer, buffer.length);
+            // System.out.println("📥 Série reçu (Echo/Data) : " + new
+            // String(buffer).trim());
+            // }
         } catch (Exception e) {
             System.err.println("❌ Erreur d'écriture série : " + e.getMessage());
         }
