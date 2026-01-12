@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useKeycloak } from '@react-keycloak/web'
-import { Loader2, Truck, ArrowRight, Check } from "lucide-react"
+import { Loader2, Truck, ArrowRight, Check, LogOut } from "lucide-react"
 import { useNavigate } from 'react-router-dom'
 import { api } from '@/services/api'
 
@@ -74,8 +74,8 @@ export function TerrainSelectionPage() {
                                 key={vehicule.id_vehicule}
                                 onClick={() => setSelectedVehiculeId(vehicule.id_vehicule)}
                                 className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all ${selectedVehiculeId === vehicule.id_vehicule
-                                        ? "bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-900/40"
-                                        : "bg-slate-800 border-slate-700 hover:border-slate-600 hover:bg-slate-750"
+                                    ? "bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-900/40"
+                                    : "bg-slate-800 border-slate-700 hover:border-slate-600 hover:bg-slate-750"
                                     }`}
                             >
                                 <span className="font-mono font-medium">{vehicule.immatriculation} // {vehicule.id_vehicule}</span>
@@ -95,6 +95,16 @@ export function TerrainSelectionPage() {
                     Accéder au terrain
                     <ArrowRight className="h-4 w-4" />
                 </button>
+
+                <div className="pt-4 flex justify-center">
+                    <button
+                        onClick={() => keycloak.logout({ redirectUri: window.location.origin })}
+                        className="text-slate-500 hover:text-white text-sm font-medium transition-colors flex items-center gap-2"
+                    >
+                        <LogOut className="h-4 w-4" />
+                        Se déconnecter
+                    </button>
+                </div>
             </div>
         </div>
     )

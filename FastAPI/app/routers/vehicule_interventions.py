@@ -1,11 +1,9 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, BackgroundTasks
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import VehiculeIntervention
 from app.models.schemas import VehiculeInterventionSchema, VehiculeInterventionCreate
 from app.auth import get_current_user, RoleChecker
-
-from fastapi import BackgroundTasks
 from app.websocket_manager import manager
 from sqlalchemy import text
 

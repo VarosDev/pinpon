@@ -111,9 +111,6 @@ export function DashboardLayout({
                         <Plus className="h-4 w-4" /> Nouvelle intervention
                     </button>
                     <div className="h-10 border-l border-slate-700/50 mx-2"></div>
-                    <button className="bg-[#1E293B] hover:bg-slate-700 text-slate-300 border border-slate-700/50 px-5 py-2.5 rounded-xl text-sm font-medium transition-all hover:text-white">
-                        Journal des événements
-                    </button>
                     <button
                         onClick={() => navigate('/qg/stats')}
                         className="bg-[#1E293B] hover:bg-slate-700 text-slate-300 border border-slate-700/50 px-5 py-2.5 rounded-xl text-sm font-medium transition-all hover:text-white"
