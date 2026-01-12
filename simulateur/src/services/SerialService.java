@@ -60,22 +60,50 @@ public class SerialService {
         }
 
         try {
+            // Re-implementation requested by user:
+            // Attente du signal OK avant d'envoyer
+            // On attend jusqu'à 2 secondes le signal "OK"
+            if (!waitForAck("OK", 2000)) {
+                System.err.println("❌ Timeout: Pas de signal 'OK' reçu. Envoi annulé.");
+                return;
+            }
+
             // Envoi
             outputStream.write(message.getBytes(StandardCharsets.UTF_8));
             outputStream.flush();
             System.out.println("Série envoyé : " + message.trim());
 
-            // Lecture de l'écho (optionnel, pour debug)
-            // On attend un peu pour laisser le temps au uBit de répondre
-            // Thread.sleep(50);
-            // if (serialPort.bytesAvailable() > 0) {
-            // byte[] buffer = new byte[serialPort.bytesAvailable()];
-            // serialPort.readBytes(buffer, buffer.length);
-            // System.out.println("📥 Série reçu (Echo/Data) : " + new
-            // String(buffer).trim());
-            // }
         } catch (Exception e) {
             System.err.println("❌ Erreur d'écriture série : " + e.getMessage());
         }
+    }
+
+    private boolean waitForAck(String expectedToken, int timeoutMs) {
+        long startTime = System.currentTimeMillis();
+        StringBuilder buffer = new StringBuilder();
+
+        try {
+            while (System.currentTimeMillis() - startTime < timeoutMs) {
+                if (serialPort.bytesAvailable() > 0) {
+                    byte[] readBuffer = new byte[serialPort.bytesAvailable()];
+                    int numRead = serialPort.readBytes(readBuffer, readBuffer.length);
+                    if (numRead > 0) {
+                        String received = new String(readBuffer, 0, numRead, StandardCharsets.UTF_8);
+                        buffer.append(received);
+
+                        // Vérifier si le token est présent
+                        if (buffer.toString().contains(expectedToken)) {
+                            // System.out.println("✅ Signal '" + expectedToken + "' reçu.");
+                            return true;
+                        }
+                    }
+                }
+                Thread.sleep(10); // Petite pause pour éviter de surcharger le CPU
+            }
+        } catch (Exception e) {
+            System.err.println("⚠️ Erreur lors de l'attente du signal : " + e.getMessage());
+        }
+
+        return false;
     }
 }
