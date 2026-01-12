@@ -1,0 +1,60 @@
+D:\pinpon\simulateur\src\http\ApiClient.java:3: error: package com.fasterxml.jackson.databind does not exist
+import com.fasterxml.jackson.databind.JsonNode;
+                                     ^
+D:\pinpon\simulateur\src\http\ApiClient.java:4: error: package com.fasterxml.jackson.databind does not exist
+import com.fasterxml.jackson.databind.ObjectMapper;
+                                     ^
+D:\pinpon\simulateur\src\services\SerialService.java:3: error: package com.fazecast.jSerialComm does not exist
+import com.fazecast.jSerialComm.SerialPort;
+                               ^
+D:\pinpon\simulateur\src\services\SerialService.java:8: error: cannot find symbol
+    private SerialPort serialPort;
+            ^
+  symbol:   class SerialPort
+  location: class SerialService
+D:\pinpon\simulateur\src\http\ApiClient.java:222: error: cannot find symbol
+        ObjectMapper mapper = new ObjectMapper();
+        ^
+  symbol:   class ObjectMapper
+  location: class ApiClient
+D:\pinpon\simulateur\src\http\ApiClient.java:222: error: cannot find symbol
+        ObjectMapper mapper = new ObjectMapper();
+                                  ^
+  symbol:   class ObjectMapper
+  location: class ApiClient
+D:\pinpon\simulateur\src\http\ApiClient.java:223: error: cannot find symbol
+        JsonNode node = mapper.readTree(json);
+        ^
+  symbol:   class JsonNode
+  location: class ApiClient
+D:\pinpon\simulateur\src\services\SerialService.java:20: error: cannot find symbol
+        SerialPort[] ports = SerialPort.getCommPorts();
+        ^
+  symbol:   class SerialPort
+  location: class SerialService
+D:\pinpon\simulateur\src\services\SerialService.java:20: error: cannot find symbol
+        SerialPort[] ports = SerialPort.getCommPorts();
+                             ^
+  symbol:   variable SerialPort
+  location: class SerialService
+D:\pinpon\simulateur\src\services\SerialService.java:22: error: cannot find symbol
+        for (SerialPort p : ports) {
+             ^
+  symbol:   class SerialPort
+  location: class SerialService
+D:\pinpon\simulateur\src\services\SerialService.java:27: error: cannot find symbol
+            serialPort = SerialPort.getCommPort(portDescriptor);
+                         ^
+  symbol:   variable SerialPort
+  location: class SerialService
+D:\pinpon\simulateur\src\services\SerialService.java:31: error: cannot find symbol
+                serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING | SerialPort.TIMEOUT_READ_BLOCKING,
+                                              ^
+  symbol:   variable SerialPort
+  location: class SerialService
+D:\pinpon\simulateur\src\services\SerialService.java:31: error: cannot find symbol
+                serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING | SerialPort.TIMEOUT_READ_BLOCKING,
+                                                                                  ^
+  symbol:   variable SerialPort
+  location: class SerialService
+13 errors
