@@ -5,8 +5,11 @@ import { AllIncidentsPage } from './pages/AllIncidentsPage'
 import { StatisticsPage } from './pages/StatisticsPage'
 import { TerrainSelectionPage } from './pages/TerrainSelectionPage'
 import { TerrainDashboardPage } from './pages/TerrainDashboardPage'
+import { HomePage } from './pages/HomePage'
 import './App.css'
 import { Loader2, ShieldCheck } from 'lucide-react'
+import { PrivateRoute } from './components/PrivateRoute'
+import { UnauthorizedPage } from './pages/UnauthorizedPage'
 
 function App() {
   const { keycloak, initialized } = useKeycloak()
@@ -63,18 +66,23 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/qg" replace />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-        {/* QG Routes */}
-        <Route path="/qg" element={<DashboardPage />} />
-        <Route path="/qg/incidents" element={<AllIncidentsPage />} />
-        <Route path="/qg/stats" element={<StatisticsPage />} />
+        {/* QG Routes - Protected by 'acces_qg' */}
+        <Route element={<PrivateRoute roles={['acces_qg']} />}>
+          <Route path="/qg" element={<DashboardPage />} />
+          <Route path="/qg/incidents" element={<AllIncidentsPage />} />
+          <Route path="/qg/stats" element={<StatisticsPage />} />
+        </Route>
 
-        {/* Terrain Routes - Placeholder for now, components will be created next */}
-        <Route path="/terrain" element={<TerrainSelectionPage />} />
-        <Route path="/terrain/view" element={<TerrainDashboardPage />} />
+        {/* Terrain Routes - Protected by 'acces_terrain' */}
+        <Route element={<PrivateRoute roles={['acces_terrain']} />}>
+          <Route path="/terrain" element={<TerrainSelectionPage />} />
+          <Route path="/terrain/view" element={<TerrainDashboardPage />} />
+        </Route>
 
-        <Route path="*" element={<Navigate to="/qg" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )
