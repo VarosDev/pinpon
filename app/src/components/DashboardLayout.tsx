@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { LogOut, Flame, Plus, Search, User } from "lucide-react";
 import { useKeycloak } from "@react-keycloak/web";
+import { useNavigate } from "react-router-dom";
 
 interface DashboardLayoutProps {
     children: ReactNode;
@@ -8,6 +9,8 @@ interface DashboardLayoutProps {
     newAlertsCount?: number;
     ongoingIncidentsCount?: number;
     onNewIncidentClick?: () => void;
+    showBottomBar?: boolean;
+    averageResponseTime?: string;
 }
 
 export function DashboardLayout({
@@ -15,15 +18,21 @@ export function DashboardLayout({
     availableVehiclesCount,
     newAlertsCount,
     ongoingIncidentsCount,
-    onNewIncidentClick
+    onNewIncidentClick,
+    showBottomBar = true,
+    averageResponseTime
 }: DashboardLayoutProps) {
     const { keycloak } = useKeycloak();
+    const navigate = useNavigate();
 
     return (
         <div className="min-h-screen bg-[#0F172A] text-slate-200 font-sans selection:bg-indigo-500/30">
             {/* Top Navigation / Header */}
             <header className="fixed top-0 left-0 right-0 z-50 bg-[#0F172A]/90 backdrop-blur-md border-b border-slate-700/50 h-16 flex items-center justify-between px-6">
-                <div className="flex items-center gap-3">
+                <div
+                    className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={() => navigate('/qg')}
+                >
                     <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
                         <Flame className="h-5 w-5 text-white" fill="currentColor" />
                     </div>
@@ -48,7 +57,7 @@ export function DashboardLayout({
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-blue-500"></span>
-                        Délai moyen: <span className="text-slate-200">03min42sec</span>
+                        Délai moyen: <span className="text-slate-200">{averageResponseTime ?? "--"}</span>
                     </div>
                 </div>
 
@@ -93,21 +102,26 @@ export function DashboardLayout({
             </main>
 
             {/* Bottom Action Bar */}
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4">
-                <button
-                    onClick={onNewIncidentClick}
-                    className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-xl shadow-indigo-900/20 transition-all hover:scale-105 active:scale-95"
-                >
-                    <Plus className="h-4 w-4" /> Nouvelle intervention
-                </button>
-                <div className="h-10 border-l border-slate-700/50 mx-2"></div>
-                <button className="bg-[#1E293B] hover:bg-slate-700 text-slate-300 border border-slate-700/50 px-5 py-2.5 rounded-xl text-sm font-medium transition-all hover:text-white">
-                    Journal des événements
-                </button>
-                <button className="bg-[#1E293B] hover:bg-slate-700 text-slate-300 border border-slate-700/50 px-5 py-2.5 rounded-xl text-sm font-medium transition-all hover:text-white">
-                    Statistiques
-                </button>
-            </div>
+            {showBottomBar && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4">
+                    <button
+                        onClick={onNewIncidentClick}
+                        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-xl shadow-indigo-900/20 transition-all hover:scale-105 active:scale-95"
+                    >
+                        <Plus className="h-4 w-4" /> Nouvelle intervention
+                    </button>
+                    <div className="h-10 border-l border-slate-700/50 mx-2"></div>
+                    <button className="bg-[#1E293B] hover:bg-slate-700 text-slate-300 border border-slate-700/50 px-5 py-2.5 rounded-xl text-sm font-medium transition-all hover:text-white">
+                        Journal des événements
+                    </button>
+                    <button
+                        onClick={() => navigate('/qg/stats')}
+                        className="bg-[#1E293B] hover:bg-slate-700 text-slate-300 border border-slate-700/50 px-5 py-2.5 rounded-xl text-sm font-medium transition-all hover:text-white"
+                    >
+                        Statistiques
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
