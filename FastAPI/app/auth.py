@@ -48,7 +48,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
             options=options
         )
         # Debug: Afficher tout le contenu du token pour comprendre où sont les rôles
-        print(f"DEBUG Token Content: {token_info}")
+        #print(f"DEBUG Token Content: {token_info}")
         return token_info
         
     except Exception as e:
