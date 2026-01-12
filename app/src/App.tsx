@@ -2,6 +2,7 @@ import { useKeycloak } from '@react-keycloak/web'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { DashboardPage } from './pages/DashboardPage'
 import { AllIncidentsPage } from './pages/AllIncidentsPage'
+import { StatisticsPage } from './pages/StatisticsPage'
 import { TerrainSelectionPage } from './pages/TerrainSelectionPage'
 import { TerrainDashboardPage } from './pages/TerrainDashboardPage'
 import './App.css'
@@ -67,6 +68,7 @@ function App() {
         {/* QG Routes */}
         <Route path="/qg" element={<DashboardPage />} />
         <Route path="/qg/incidents" element={<AllIncidentsPage />} />
+        <Route path="/qg/stats" element={<StatisticsPage />} />
 
         {/* Terrain Routes - Placeholder for now, components will be created next */}
         <Route path="/terrain" element={<TerrainSelectionPage />} />
