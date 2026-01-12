@@ -62,10 +62,6 @@ export function DashboardLayout({
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <div className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 border border-slate-700 text-slate-400 hover:text-white cursor-pointer transition-colors">
-                        <Search className="h-4 w-4" />
-                    </div>
-
                     <div className="flex items-center gap-3 pl-4 border-l border-slate-700/50">
                         <div
                             className="text-right hidden sm:block cursor-pointer hover:opacity-80 transition-opacity"
@@ -80,7 +76,6 @@ export function DashboardLayout({
                             <div className="text-xs font-semibold text-white">
                                 {keycloak.tokenParsed?.preferred_username || "Commandant"}
                             </div>
-                            <div className="text-[10px] text-slate-500">Administrateur</div>
                         </div>
                         <div className="h-9 w-9 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center text-slate-300">
                             <User className="h-5 w-5" />
