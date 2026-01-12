@@ -47,7 +47,7 @@ public class VehicleManager {
         try {
             Connection conn = DatabaseManager.getInstance().getConnection();
             String query = """
-                        SELECT vi.id_vehicule, i.id_intervention, inc.latitude as target_lat, inc.longitude as target_lon
+                        SELECT vi.id_vehicule, i.id_intervention, inc.latitude as target_lat, inc.longitude as target_lon, i.statut as intervention_statut
                         FROM Vehicule_Intervention vi
                         JOIN Intervention i ON vi.id_intervention = i.id_intervention
                         JOIN Incident inc ON i.id_incident = inc.id_incident
@@ -62,8 +62,9 @@ public class VehicleManager {
                     int idIntervention = rs.getInt("id_intervention");
                     double targetLat = rs.getDouble("target_lat");
                     double targetLon = rs.getDouble("target_lon");
+                    String interventionStatut = rs.getString("intervention_statut");
 
-                    updateVehicle(conn, id, idIntervention, targetLat, targetLon);
+                    updateVehicle(conn, id, idIntervention, targetLat, targetLon, interventionStatut);
                 }
             }
 
@@ -72,7 +73,7 @@ public class VehicleManager {
         }
     }
 
-    private void updateVehicle(Connection conn, int id, int idIntervention, double incidentLat, double incidentLon) {
+    private void updateVehicle(Connection conn, int id, int idIntervention, double incidentLat, double incidentLon, String interventionStatut) {
         VehicleState state = vehicles.get(id);
 
         if (state == null) {
@@ -141,10 +142,26 @@ public class VehicleManager {
                 effectiveTargetLon = state.lon;
 
                 long timeOnSite = System.currentTimeMillis() - state.arrivalTime;
-                if (timeOnSite >= 10000) {
+                boolean shouldReturn = false;
+
+                // Condition 1: Timeout 15 minutes (900000 ms)
+                if (timeOnSite >= 900000) { 
+                    System.out.println("[VEHICLE] ID:" + id + " - Timeout 15min. Retour caserne...");
+                    shouldReturn = true;
+                }
+                
+                // Condition 2: Signal manuel "Retour caserne"
+                if ("Retour caserne".equalsIgnoreCase(interventionStatut)) {
+                     System.out.println("[VEHICLE] ID:" + id + " - Ordre de retour reçu. Retour caserne...");
+                     shouldReturn = true;
+                }
+
+                if (shouldReturn) {
                     state.status = VehicleStatus.RETURNING;
-                    System.out.println("[VEHICLE] ID:" + id + " - MISSION TERMINÉE. Retour caserne...");
-                    updateDbStatusIntervention(conn, idIntervention, "Retour caserne");
+                    // On s'assure que le statut est bien mis à jour si c'était un timeout
+                    if (!"Retour caserne".equalsIgnoreCase(interventionStatut)) {
+                        updateDbStatusIntervention(conn, idIntervention, "Retour caserne");
+                    }
 
                     // Calcul itinéraire Retour
                     state.path = routingService.getRoute(state.lat, state.lon, state.caserneLat, state.caserneLon);
