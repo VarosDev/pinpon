@@ -55,29 +55,29 @@ services:
     networks:
       - sdmis-network
 
-  simulateur:
-    build:
-      context: ./simulateur
-      dockerfile: Dockerfile
-    container_name: simulateur
-    environment:
-      - BACKEND_API_URL=http://fastapi:8000
-      - KEYCLOAK_URL=https://51.91.76.231/
-      - KEYCLOAK_REALM=pinpon
-      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
-      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
-      - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
-      - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
-      - POSTGRES_HOST=postgres
-      - POSTGRES_PORT=5432
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-    restart: always
-    depends_on:
-      - fastapi
-    networks:
-      - sdmis-network
+  # simulateur:
+  #   build:
+  #     context: ./simulateur
+  #     dockerfile: Dockerfile
+  #   container_name: simulateur
+  #   environment:
+  #     - BACKEND_API_URL=http://fastapi:8000
+  #     - KEYCLOAK_URL=https://51.91.76.231/
+  #     - KEYCLOAK_REALM=pinpon
+  #     - KEYCLOAK_CLIENT_ID=${KEYCLOAK_SIMU_CLIENT_ID}
+  #     - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_SIMU_CLIENT_SECRET}
+  #     - KEYCLOAK_USER_JAVA=${KEYCLOAK_USER_JAVA}
+  #     - KEYCLOAK_PASSWORD_JAVA=${KEYCLOAK_PASSWORD_JAVA}
+  #     - POSTGRES_HOST=postgres
+  #     - POSTGRES_PORT=5432
+  #     - POSTGRES_DB=${POSTGRES_DB}
+  #     - POSTGRES_USER=${POSTGRES_USER}
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+  #   restart: always
+  #   depends_on:
+  #     - fastapi
+  #   networks:
+  #     - sdmis-network
 
   decision-engine:
     build:
