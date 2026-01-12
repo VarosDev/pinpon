@@ -14,18 +14,21 @@ void onData(MicroBitEvent)
     // Vérifier encapsulation
     char* start = strchr(frame, '#');
     char* end   = strchr(frame, ':');
-    if (!start || !end || end <= start) return;
+    if (!start || !end || end <= start){
+        ubit.display.scroll("E");
+        return;
+    }
 
     // Extraire Base64
     *end = '\0';
     char* b64 = start + 1;
 
     // Base64 decode
-    uint8_t encrypted[64];
+    uint8_t encrypted[128];
     size_t enc_len = base64_decode(b64, encrypted);
 
     // Déchiffrement
-    uint8_t plaintext[64];
+    uint8_t plaintext[128];
     chacha20_encrypt(encrypted, plaintext, enc_len);
 
     // Terminaison propre
@@ -56,15 +59,15 @@ int main()
         //uBit.display.scroll("SERIE REC");
         //uBit.display.scroll(received);
 
-        int len = min(received.length(), 64);
+        int len = min(received.length(), 128);
         //uBit.display.scroll(len);
 
         // Convertir proprement en buffer
-        uint8_t raw[64] = {0};
+        uint8_t raw[128] = {0};
         memcpy(raw, (uint8_t*)received.toCharArray(), len);
 
         // Chiffrement
-        uint8_t encrypted[64];
+        uint8_t encrypted[128];
         chacha20_encrypt(raw, encrypted, len);
 
         // conversion base64
