@@ -90,7 +90,7 @@ export function TerrainSelectionPage() {
                 <button
                     disabled={!selectedVehiculeId}
                     onClick={handleConfirm}
-                    className="w-full py-3.5 rounded-xl bg-white text-slate-900 font-bold text-sm tracking-wide shadow-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl text-white font-bold text-sm tracking-wide shadow-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
                 >
                     Accéder au terrain
                     <ArrowRight className="h-4 w-4" />
