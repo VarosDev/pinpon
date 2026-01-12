@@ -16,12 +16,6 @@ export function UnauthorizedPage() {
                 </p>
                 <div className="flex flex-col gap-3">
                     <button
-                        onClick={() => navigate(-1)}
-                        className="w-full py-2.5 px-4 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors font-medium border border-slate-600"
-                    >
-                        Retour
-                    </button>
-                    <button
                         onClick={() => navigate('/')}
                         className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors font-medium shadow-lg shadow-indigo-900/20"
                     >
