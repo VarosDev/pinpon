@@ -286,18 +286,20 @@ export function TerrainDashboardPage() {
                                     </button>
                                     <button
                                         onClick={async () => {
-                                            if (!keycloak.token) return;
-                                            if (!confirm("Confirmer la fin de l'intervention ?")) return;
+                                            if (!keycloak.token || !currentInterventionId) return;
+                                            if (!confirm("Confirmer le retour ? Le véhicule rentrera à la caserne et l'intervention sera clôturée à son arrivée.")) return;
                                             try {
-                                                await api.updateIncident(keycloak.token, currentIncident.id_incident, { statut: "Terminé" });
+                                                // Signal return to simulator
+                                                await api.updateIntervention(keycloak.token, currentInterventionId, { statut: "Retour caserne" });
+                                                // Incident status will be updated by simulator when vehicle arrives
                                             } catch (e) {
                                                 console.error(e);
                                                 alert("Erreur lors de la mise à jour du statut");
                                             }
                                         }}
-                                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition-colors"
+                                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition-colors uppercase"
                                     >
-                                        TERMINÉ
+                                        RETOUR CASERNE
                                     </button>
                                 </div>
 
@@ -325,6 +327,6 @@ export function TerrainDashboardPage() {
                     </div>
                 )}
             </main>
-        </div>
+        </div >
     )
 }
