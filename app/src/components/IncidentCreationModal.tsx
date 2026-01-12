@@ -107,7 +107,11 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
                 latitude: coords?.lat || 45.7640,
                 longitude: coords?.lon || 4.8357,
                 statut: "En attente",
-                heure_appel: new Date().toISOString()
+                heure_appel: (() => {
+                    const date = new Date();
+                    date.setHours(date.getHours() + 1);
+                    return date.toISOString();
+                })()
             });
             // Reset form
             setSelectedType(null);

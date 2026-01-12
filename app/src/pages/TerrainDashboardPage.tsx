@@ -42,18 +42,28 @@ export function TerrainDashboardPage() {
 
                 // 2. Resolve active intervention
                 if (assignmentData && assignmentData.length > 0) {
-                    // Fetch ALL active interventions to find which one corresponds to our vehicle
-                    const activeInterventions = await api.fetchInterventions(keycloak.token, 'En cours');
+                    let activeAssignment = null;
 
-                    // Find the intervention that this vehicle is assigned to AND is active
-                    const activeAssignment = activeInterventions.find((ai: any) =>
-                        assignmentData.some((vi: any) => vi.id_intervention === ai.id_intervention)
-                    );
+                    // Iterate through assignments to find one that is active (not Terminé)
+                    for (const assignment of assignmentData) {
+                        try {
+                            const intervention = await api.fetchIntervention(keycloak.token, assignment.id_intervention);
+
+                            // Check if intervention is active (e.g., NOT Terminé and NOT Annulé)
+                            if (intervention && intervention.statut !== 'Terminé' && intervention.statut !== 'Annulé') {
+                                activeAssignment = intervention;
+                                break; // Found the active one
+                            }
+                        } catch (e) {
+                            console.warn(`Failed to fetch intervention ${assignment.id_intervention}`, e);
+                        }
+                    }
 
                     if (activeAssignment) {
                         // Found active intervention, now get the incident
                         setCurrentInterventionId(activeAssignment.id_intervention);
                         const incidents = await api.fetchIncidents(keycloak.token);
+
                         const incident = incidents.find((i: Incident) => i.id_incident === activeAssignment.id_incident);
                         setCurrentIncident(incident || null);
                     } else {
