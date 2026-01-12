@@ -11,6 +11,7 @@ export function TerrainDashboardPage() {
     const [vehiculeId, setVehiculeId] = useState<number | null>(null)
     const [assignments, setAssignments] = useState<unknown[]>([])
     const [currentIncident, setCurrentIncident] = useState<Incident | null>(null)
+    const [currentInterventionId, setCurrentInterventionId] = useState<number | null>(null)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -39,14 +40,38 @@ export function TerrainDashboardPage() {
                 const assignmentData = await api.fetchVehicleInterventions(keycloak.token, vehiculeId);
                 setAssignments(assignmentData);
 
-                // 2. If assigned, get incident details
+                // 2. Resolve active intervention
                 if (assignmentData && assignmentData.length > 0) {
-                    // Assuming one active assignment per vehicle for simplicity, or taking the last one
-                    const latestAssignment = assignmentData[assignmentData.length - 1];
-                    const incidents = await api.fetchIncidents(keycloak.token);
-                    const incident = incidents.find((i: Incident) => i.id_incident === latestAssignment.id_intervention);
-                    setCurrentIncident(incident || null);
+                    let activeAssignment = null;
+
+                    // Iterate through assignments to find one that is active (not Terminé)
+                    for (const assignment of assignmentData) {
+                        try {
+                            const intervention = await api.fetchIntervention(keycloak.token, assignment.id_intervention);
+
+                            // Check if intervention is active (e.g., NOT Terminé and NOT Annulé)
+                            if (intervention && intervention.statut !== 'Terminé' && intervention.statut !== 'Annulé') {
+                                activeAssignment = intervention;
+                                break; // Found the active one
+                            }
+                        } catch (e) {
+                            console.warn(`Failed to fetch intervention ${assignment.id_intervention}`, e);
+                        }
+                    }
+
+                    if (activeAssignment) {
+                        // Found active intervention, now get the incident
+                        setCurrentInterventionId(activeAssignment.id_intervention);
+                        const incidents = await api.fetchIncidents(keycloak.token);
+
+                        const incident = incidents.find((i: Incident) => i.id_incident === activeAssignment.id_incident);
+                        setCurrentIncident(incident || null);
+                    } else {
+                        setCurrentInterventionId(null);
+                        setCurrentIncident(null);
+                    }
                 } else {
+                    setCurrentInterventionId(null);
                     setCurrentIncident(null);
                 }
             } catch (err: unknown) {
@@ -59,22 +84,62 @@ export function TerrainDashboardPage() {
 
         fetchData();
 
-        // Polling for updates (simple alternative to full WS for now)
-        const interval = setInterval(fetchData, 10000);
-        return () => clearInterval(interval);
+        // WebSocket Connection
+        let ws: WebSocket;
+        let reconnectTimeout: ReturnType<typeof setTimeout>;
 
-    }, [keycloak.token, vehiculeId]);
+        const connect = () => {
+            ws = new WebSocket("ws://localhost:8000/ws");
+
+            ws.onopen = () => {
+                console.log("TerrainDashboard: Connecté au serveur WebSocket");
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const message = JSON.parse(event.data);
+                    if (message.type === "UPDATE_INCIDENTS" || message.type === "UPDATE_VEHICLES") {
+                        console.log("TerrainDashboard: Mise à jour reçue", message.type);
+                        fetchData();
+
+                        // Also force refresh vehicle count if we have an active intervention
+                        if (currentInterventionId) {
+                            api.fetchVehiclesOnIncident(keycloak.token!, currentInterventionId)
+                                .then(data => setVehicleCount(data ? data.length : 0))
+                                .catch(console.error)
+                        }
+                    }
+                } catch (e) {
+                    console.error("Erreur de traitement du message WS:", e);
+                }
+            };
+
+            ws.onclose = () => {
+                console.log("TerrainDashboard: Déconnecté, reconnexion...");
+                reconnectTimeout = setTimeout(connect, 3000);
+            };
+        };
+
+        connect();
+
+        return () => {
+            if (ws) ws.close();
+            if (reconnectTimeout) clearTimeout(reconnectTimeout);
+        };
+    }, [keycloak.token, vehiculeId, currentInterventionId]);
 
 
     const [vehicleCount, setVehicleCount] = useState<number>(0)
 
     useEffect(() => {
-        if (currentIncident && keycloak.token) {
-            api.fetchVehiclesOnIncident(keycloak.token, currentIncident.id_incident)
+        if (currentInterventionId && keycloak.token) {
+            api.fetchVehiclesOnIncident(keycloak.token, currentInterventionId)
                 .then(data => setVehicleCount(data ? data.length : 0))
                 .catch(console.error)
+        } else {
+            setVehicleCount(0);
         }
-    }, [currentIncident, keycloak.token])
+    }, [currentInterventionId, keycloak.token])
 
     if (!initialized || !keycloak.authenticated) return null;
 
@@ -221,18 +286,20 @@ export function TerrainDashboardPage() {
                                     </button>
                                     <button
                                         onClick={async () => {
-                                            if (!keycloak.token) return;
-                                            if (!confirm("Confirmer la fin de l'intervention ?")) return;
+                                            if (!keycloak.token || !currentInterventionId) return;
+                                            if (!confirm("Confirmer le retour ? Le véhicule rentrera à la caserne et l'intervention sera clôturée à son arrivée.")) return;
                                             try {
-                                                await api.updateIncident(keycloak.token, currentIncident.id_incident, { statut: "Terminé" });
+                                                // Signal return to simulator
+                                                await api.updateIntervention(keycloak.token, currentInterventionId, { statut: "Retour caserne" });
+                                                // Incident status will be updated by simulator when vehicle arrives
                                             } catch (e) {
                                                 console.error(e);
                                                 alert("Erreur lors de la mise à jour du statut");
                                             }
                                         }}
-                                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition-colors"
+                                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition-colors uppercase"
                                     >
-                                        TERMINÉ
+                                        RETOUR CASERNE
                                     </button>
                                 </div>
 
@@ -260,6 +327,6 @@ export function TerrainDashboardPage() {
                     </div>
                 )}
             </main>
-        </div>
+        </div >
     )
 }

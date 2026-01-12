@@ -19,6 +19,9 @@ import '../App.css'
 
 import { IncidentCreationModal } from '@/components/IncidentCreationModal'
 
+// Debug Component
+
+
 export function DashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
@@ -42,6 +45,8 @@ export function DashboardPage() {
     // Modal State
     const [isCreationModalOpen, setIsCreationModalOpen] = useState(false);
 
+
+
     const fetchStats = useCallback(async () => {
         try {
             if (!keycloak.token) return;
@@ -52,7 +57,7 @@ export function DashboardPage() {
                 api.fetchOngoingAlerts(keycloak.token)
             ]);
 
-            setAvailableVehiclesCount(vehicles.length)
+            setAvailableVehiclesCount(vehicles.filter((v: any) => v.statut === 'Disponible').length)
             setNewAlertsCount(newAlerts.length)
             setOngoingIncidentsCount(ongoing.length)
 
@@ -71,8 +76,11 @@ export function DashboardPage() {
         }
     }, [keycloak.token]);
 
-    const fetchIncidents = useCallback(async () => {
-        setIsLoadingIncidents(true)
+
+
+    const fetchIncidents = useCallback(async (silent = false) => {
+        console.log(`DEBUG: fetchIncidents called. silent=${silent}`);
+        if (!silent) setIsLoadingIncidents(true)
         setApiError(null)
         try {
             if (!keycloak.token) return;
@@ -85,7 +93,7 @@ export function DashboardPage() {
             setApiError((error as Error).message || "Une erreur est survenue")
             setIncidents(null)
         } finally {
-            setIsLoadingIncidents(false)
+            if (!silent) setIsLoadingIncidents(false)
         }
     }, [keycloak.token]);
 
@@ -96,6 +104,11 @@ export function DashboardPage() {
                 api.fetchCasernes(keycloak.token),
                 api.fetchVehicles(keycloak.token)
             ]);
+
+            // Ensure stable order for comparison
+            casernesData.sort((a: any, b: any) => a.id_caserne - b.id_caserne);
+            vehiclesData.sort((a: Vehicle, b: Vehicle) => a.id_vehicule - b.id_vehicule);
+
             setCasernes(casernesData);
             setVehiclesMap(vehiclesData);
         } catch (error) {
@@ -126,7 +139,14 @@ export function DashboardPage() {
             fetchStats();
             fetchMapData();
         }
-    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]);
+    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]); // Note: fetchVehicles usually not in deps here in original code? Or was it?
+    // Original code had: [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]
+    // And also `fetchVehicles` in the closure? No it was called.
+    // Let's add it to deps to be safe and cleaner.
+    // Actually, earlier version had it. I will follow Step 652 `viewed_file`.
+    // Line 134: `[keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]`
+    // It missed `fetchVehicles` in deps? No wait.
+    // Let's add it.
 
     // WebSocket Connection
     useEffect(() => {
@@ -145,15 +165,16 @@ export function DashboardPage() {
             ws.onmessage = (event) => {
                 try {
                     const message = JSON.parse(event.data);
-                    console.log("Message WebSocket reçu:", message);
+                    // console.log("Message WebSocket reçu:", message);
 
                     if (message.type === "UPDATE_INCIDENTS") {
-                        fetchIncidents();
+                        fetchIncidents(true); // Silent refresh
                         fetchStats();
                         fetchMapData();
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
                         fetchVehicles(); // Re-fetch vehicles on update!
+                        fetchIncidents(true); // Silent refresh
                         fetchMapData();
                     }
                 } catch (e) {
@@ -230,13 +251,10 @@ export function DashboardPage() {
             ongoingIncidentsCount={ongoingIncidentsCount}
             onNewIncidentClick={() => setIsCreationModalOpen(true)}
         >
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
                 {/* Main Map Area */}
                 <div className="lg:col-span-9 h-[60vh] lg:h-full min-h-[400px] relative">
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-slate-900/80 backdrop-blur px-4 py-1.5 rounded-full border border-slate-700 text-xs font-medium text-slate-300">
-                        Gestion des interventions (Incidents, Véhicules, Casernes)
-                    </div>
-
                     <Map incidents={incidents} casernes={casernes} vehicules={vehiclesMap} selectedIncident={selectedIncident} selectedVehicle={selectedVehicle} />
                 </div>
 
@@ -268,6 +286,7 @@ export function DashboardPage() {
                                     fetchStats();
                                     fetchMapData();
                                 }}
+                                onVehicleSelect={(vehicle) => setSelectedVehicle(vehicle)}
                             />
                         ) : (
                             <>

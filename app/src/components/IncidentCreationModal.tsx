@@ -86,6 +86,13 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
             return;
         }
 
+        // Basic Address Validation: Must start with a number (street number)
+        const addressRegex = /^\d+\s+.+/;
+        if (!addressRegex.test(address.trim())) {
+            setError("L'adresse est invalide (format attendu: 'Numéro Nom de la rue').");
+            return;
+        }
+
         setIsLoading(true);
 
         try {
@@ -100,7 +107,11 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
                 latitude: coords?.lat || 45.7640,
                 longitude: coords?.lon || 4.8357,
                 statut: "En attente",
-                heure_appel: new Date().toISOString()
+                heure_appel: (() => {
+                    const date = new Date();
+                    date.setHours(date.getHours() + 1);
+                    return date.toISOString();
+                })()
             });
             // Reset form
             setSelectedType(null);

@@ -48,7 +48,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
             options=options
         )
         # Debug: Afficher tout le contenu du token pour comprendre où sont les rôles
-        print(f"DEBUG Token Content: {token_info}")
+        #print(f"DEBUG Token Content: {token_info}")
         return token_info
         
     except Exception as e:
@@ -61,29 +61,29 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
 
 class RoleChecker:
     def __init__(self, allowed_roles: list[str]):
-        self.allowed_roles = allowed_roles
+        self.allowed_roles = set(allowed_roles)
 
     def __call__(self, user: dict = Depends(get_current_user)):
-        # 1. Récupérer les rôles du Realm (Realm Roles)
-        realm_access = user.get("realm_access", {})
-        user_roles = set(realm_access.get("roles", []))
+        user_roles = set()
 
-        # 2. Récupérer les rôles des Clients (Client Roles)
-        # Structure: user["resource_access"][client_name]["roles"]
+        # Realm roles
+        realm_access = user.get("realm_access", {})
+        user_roles.update(realm_access.get("roles", []))
+
+        # Client roles
         resource_access = user.get("resource_access", {})
         for client_access in resource_access.values():
             user_roles.update(client_access.get("roles", []))
 
-        # On vérifie si l'utilisateur a au moins un des rôles requis
-        for role in self.allowed_roles:
-            if role in user_roles:
-                return True
+        if user_roles & self.allowed_roles:
+            return user
 
-        # Si echec, on loggue les rôles trouvés pour le debug
-        print(f"403 Forbidden. Rôles attendus: {self.allowed_roles}. Rôles trouvés dans le token (Realm + Clients): {list(user_roles)}")
+        print(
+            f"403 Forbidden | Expected roles: {self.allowed_roles} | "
+            f"User roles: {user_roles}"
+        )
 
-        # Si echec
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Vous n'avez pas les droits nécessaires pour effectuer cette action"
+            detail="Accès interdit"
         )

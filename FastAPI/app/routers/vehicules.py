@@ -4,7 +4,7 @@ from app.database import get_db
 from app.models.orm_models import Vehicule
 from app.models.schemas import VehiculeSchema, VehiculeUpdatePosition, VehiculeCreate, VehiculeUpdate
 from typing import List
-from app.auth import get_current_user
+from app.auth import get_current_user, RoleChecker
 from app.websocket_manager import manager
 
 """
@@ -13,11 +13,12 @@ Donc toutes les routes définies ici commenceront par /api/vehicules
 tags=["vehicules"] → catégoriser ces routes sous le tag "vehicules" pour la documentation automatique Swagger
 La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
 """
-
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/vehicules",
     tags=["vehicules"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 @router.get("", response_model=list[VehiculeSchema])
@@ -30,6 +31,9 @@ def get_vehicules(
     capacite: int | None = None,
     db: Session = Depends(get_db)
 ):
+    from app.models.orm_models import Vehicule, VehiculeIntervention, Intervention
+    
+    # Query vehicles with filters
     query = db.query(Vehicule)
     
     if immatriculation:
@@ -45,7 +49,24 @@ def get_vehicules(
     if id_brigade:
         query = query.filter(Vehicule.id_brigade == id_brigade)
         
-    return query.all()
+    results = query.all()
+
+    # Query active intervention statuses separately to avoid duplicates from history
+    active_statuses = db.query(VehiculeIntervention.id_vehicule, Intervention.statut)\
+        .join(Intervention, VehiculeIntervention.id_intervention == Intervention.id_intervention)\
+        .filter(Intervention.statut != 'Terminé')\
+        .all()
+    
+    status_map = {v_id: status for v_id, status in active_statuses}
+    
+    vehicules_list = []
+    for veh in results:
+        v_data = VehiculeSchema.model_validate(veh)
+        # Assign intervention status if exists in map
+        v_data.statut_intervention = status_map.get(veh.id_vehicule)
+        vehicules_list.append(v_data)
+        
+    return vehicules_list
 
 @router.get("/{vehicule_id}", response_model=VehiculeSchema)
 def get_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
@@ -54,7 +75,7 @@ def get_vehicule(vehicule_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Vehicule non trouvé")
     return vehicule
 
-@router.post("", response_model=VehiculeSchema, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=VehiculeSchema, status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_vehicule(vehicule_in: VehiculeCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     new_vehicule = Vehicule(**vehicule_in.model_dump())
     db.add(new_vehicule)
@@ -64,7 +85,7 @@ def create_vehicule(vehicule_in: VehiculeCreate, background_tasks: BackgroundTas
     background_tasks.add_task(manager.broadcast, {"type": "UPDATE_VEHICLES"})
     return new_vehicule
 
-@router.put("/{vehicule_id}", response_model=VehiculeSchema)
+@router.put("/{vehicule_id}", response_model=VehiculeSchema, dependencies=[write_access])
 def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     vehicule = db.query(Vehicule).filter(Vehicule.id_vehicule == vehicule_id).first()
     if not vehicule:
@@ -80,7 +101,7 @@ def update_vehicule(vehicule_id: int, vehicule_in: VehiculeUpdate, background_ta
     background_tasks.add_task(manager.broadcast, {"type": "UPDATE_VEHICLES"})
     return vehicule
 
-@router.delete("/{vehicule_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{vehicule_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
 def delete_vehicule(vehicule_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     vehicule = db.query(Vehicule).filter(Vehicule.id_vehicule == vehicule_id).first()
     if not vehicule:
@@ -96,7 +117,7 @@ def delete_vehicule(vehicule_id: int, background_tasks: BackgroundTasks, db: Ses
     background_tasks.add_task(manager.broadcast, {"type": "UPDATE_VEHICLES"})
     return None
 
-@router.post("/import", status_code=status.HTTP_200_OK)
+@router.post("/import", status_code=status.HTTP_200_OK, dependencies=[write_access])
 def update_vehicules_positions(positions: List[VehiculeUpdatePosition], background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     processed_count = 0
     errors = []

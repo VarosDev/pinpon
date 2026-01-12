@@ -65,6 +65,7 @@ class VehiculeUpdate(VehiculeBase):
 
 class VehiculeSchema(VehiculeBase):
     id_vehicule: int
+    statut_intervention: str | None = None
     
     class Config:
         from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic
@@ -120,7 +121,7 @@ class IncidentCreate(IncidentBase):
         """Validate status is from allowed list"""
         if v is None:
             return v
-        allowed_statuts = {"En attente", "En cours", "Terminé", "Annulé"}
+        allowed_statuts = {"En attente", "En cours", "Terminé", "Annulé", "Nouveau"}
         if v not in allowed_statuts:
             raise ValueError(f"Statut invalide. Valeurs autorisées: {allowed_statuts}")
         return v
@@ -145,6 +146,7 @@ class IncidentUpdate(IncidentBase):
 
 class IncidentSchema(IncidentBase):
     id_incident: int
+    statut_intervention: str | None = None
 
     class Config:
         from_attributes = True # → permet de convertir un objet SQLAlchemy directement en Pydantic

@@ -12,8 +12,11 @@ import java.util.concurrent.TimeUnit;
 public class IncidentSimulator {
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    private final LocationService locationService = new LocationService();
+    // Permet de planifier les incidents
+    private final LocationService locationService = new LocationService(); 
+    // Permet de générer des localisations réalistes
     private final EventGenerator eventGenerator;
+    // Permet de générer des incidents
     private final Random random = new Random();
 
     // keycloak & client
@@ -30,7 +33,12 @@ public class IncidentSimulator {
         new Thread(() -> {
             this.locationService.initialize();
         }).start();
-
+        /*Lance une nouvelle tâche en parallèle, dans un nouveau thread, pour exécuter
+        this.locationService.initialize(); sans bloquer le thread principal.
+        Pendant ce temps :
+        - le programme continue son exécution
+        - le constructeur IncidentSimulator ne bloque pas
+        */
         // Initialisation du générateur
         this.eventGenerator = new EventGenerator(this.locationService);
 
@@ -74,6 +82,7 @@ public class IncidentSimulator {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     System.err.println("Thread sleep interrompu");
+                    return;
                 }
                 /*
                 En Java, la méthode Thread.sleep() sert à suspendre l’exécution d’un thread 
@@ -97,7 +106,7 @@ public class IncidentSimulator {
                 C’est pourquoi on place toujours Thread.sleep() dans un bloc try/catch : 
                 pour pouvoir traiter correctement l’interruption, restaurer le signal 
                 si nécessaire et arrêter ou adapter le comportement du thread de manière sûre.
-                */
+                 */
                 retries--;
             }
         }
@@ -117,27 +126,33 @@ public class IncidentSimulator {
             return;
         }
 
-        try {
+        try { // Génération et envoi d'un incident
             // 1. Génération JSON
             String jsonPayload = eventGenerator.generateIncidentJson();
 
             // 2. Envoi API (ApiClient gère l'auth et le retry)
             String endpoint = eventGenerator.getIncidentEndpoint();
-            String response = apiClient.post(endpoint, jsonPayload);
+            try {
+                String response = apiClient.post(endpoint, jsonPayload);
+                System.out.println("-> Envoyé avec succès. Réponse: " + response);
+            } catch (Exception e) {
+                System.err.println("Erreur lors de l'appel POST: " + e.getMessage());
+            }
 
-            System.out.println("   -> Envoyé avec succès. Réponse: " + response);
 
-        } catch (Exception e) {
+        } catch (Exception e) { // Erreur générale
             System.err.println("❌ Erreur IncidentSimulator: " + e.getMessage());
-        } finally {
+        } finally { // Dans tous les cas, on planifie le suivant
             scheduleNext();
         }
     }
 
     private void scheduleNext() {
         if (eventGenerator.getIncidentCount() < MAX_INCIDENTS) {
-            // Délai aléatoire entre 0 et 60s
-            int delay = random.nextInt(60001);
+            // Délai aléatoire entre 10 et 60s
+            int minDelay = 10000;
+            int maxDelay = 60000;
+            int delay = random.nextInt(maxDelay - minDelay + 1) + minDelay;
             System.out.println("⏳ Prochain incident dans " + (delay / 1000) + "s ...");
             scheduler.schedule(this::generateIncident, delay, TimeUnit.MILLISECONDS);
         }

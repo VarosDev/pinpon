@@ -7,6 +7,7 @@ export interface Incident {
     statut: string;
     latitude: number;
     longitude: number;
+    statut_intervention?: string;
 }
 
 export interface Vehicle {
@@ -16,8 +17,7 @@ export interface Vehicle {
     latitude?: number;
     longitude?: number;
     id_type_engin?: number;
-    latitude: number;
-    longitude: number;
+    statut_intervention?: string;
 }
 
 const API_URL = 'http://localhost:8000/api';
@@ -27,6 +27,7 @@ export const api = {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -44,6 +45,7 @@ export const api = {
 
         // Removed status="Disponible" filter to fetch all vehicles as requested for map
         const response = await fetch(`${API_URL}/vehicules`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -76,6 +78,7 @@ export const api = {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents?statut=En%20cours`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -92,6 +95,7 @@ export const api = {
         if (!token) throw new Error("No authorization token");
 
         const response = await fetch(`${API_URL}/incidents?statut=En%20attente`, {
+            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -134,6 +138,59 @@ export const api = {
 
         if (!response.ok) {
             throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchInterventions: async (token: string, statut?: string, id_incident?: number): Promise<any[]> => {
+        if (!token) throw new Error("No authorization token");
+        const params = new URLSearchParams();
+        if (statut) params.append('statut', statut);
+        if (id_incident) params.append('id_incident', id_incident.toString());
+
+        const response = await fetch(`${API_URL}/interventions?${params.toString()}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    fetchIntervention: async (token: string, interventionId: number): Promise<any> => {
+        if (!token) throw new Error("No authorization token");
+        const response = await fetch(`${API_URL}/interventions/${interventionId}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.json();
+    },
+
+    updateIntervention: async (token: string, interventionId: number, data: unknown) => {
+        if (!token) throw new Error("No authorization token");
+        const response = await fetch(`${API_URL}/interventions/${interventionId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Erreur HTTP: ${response.status}`);
         }
 
         return await response.json();

@@ -150,7 +150,9 @@ def parse_gps_line(line: str):
 
         id_vehicule = int(parts[0].strip())
         latitude = float(parts[1])
-        longitude = float(parts[2])
+        # Nettoyage des caractères parasites potentiels (*, #, etc.) venant du Micro:bit
+        raw_lon = parts[2].replace('*', '').replace('#', '').strip()
+        longitude = float(raw_lon)
 
         print(f"Analyse GPS: id_vehicule={id_vehicule}, lat={latitude}, long={longitude}")
         
@@ -161,7 +163,7 @@ def parse_gps_line(line: str):
         }
 
     except ValueError as e:
-        print(f"Ligne GPS invalide: {line} ({e})")
+        print(f"Ligne GPS invalide: {line} -> Erreur: {e}")
         return None
 
 
