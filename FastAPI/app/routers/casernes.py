@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Caserne
 from app.models.schemas import CaserneSchema, CaserneCreate, CaserneUpdate
-from app.auth import get_current_user
+from app.auth import get_current_user, RoleChecker
 from app.broker.rabbitmq import publish_to_rabbitmq
 
 """
@@ -12,11 +12,12 @@ Donc toutes les routes définies ici commenceront par /api/casernes
 tags=["casernes"] → catégoriser ces routes sous le tag "casernes" pour la documentation automatique Swagger
 La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
 """
-
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/casernes",
     tags=["casernes"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 @router.get("", response_model=list[CaserneSchema])
@@ -45,7 +46,7 @@ def get_caserne(caserne_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Caserne non trouvée")
     return caserne
 
-@router.post("", response_model=CaserneSchema, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CaserneSchema, status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_caserne(caserne_in: CaserneCreate, db: Session = Depends(get_db)):
     new_caserne = Caserne(**caserne_in.model_dump())
     db.add(new_caserne)
@@ -53,7 +54,7 @@ def create_caserne(caserne_in: CaserneCreate, db: Session = Depends(get_db)):
     db.refresh(new_caserne)
     return new_caserne
 
-@router.put("/{caserne_id}", response_model=CaserneSchema)
+@router.put("/{caserne_id}", response_model=CaserneSchema, dependencies=[write_access])
 def update_caserne(caserne_id: int, caserne_in: CaserneUpdate, db: Session = Depends(get_db)):
     caserne = db.query(Caserne).filter(Caserne.id_caserne == caserne_id).first()
     if not caserne:
@@ -68,7 +69,7 @@ def update_caserne(caserne_id: int, caserne_in: CaserneUpdate, db: Session = Dep
     db.refresh(caserne)
     return caserne
 
-@router.delete("/{caserne_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{caserne_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
 def delete_caserne(caserne_id: int, db: Session = Depends(get_db)):
     caserne = db.query(Caserne).filter(Caserne.id_caserne == caserne_id).first()
     if not caserne:

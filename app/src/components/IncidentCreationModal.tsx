@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { X, AlertTriangle, MapPin, FileText, Loader2, CheckCircle2 } from 'lucide-react';
 
+/**
+ * Sanitize user input to prevent injection attacks
+ * Removes control characters and limits length
+ */
+const sanitizeInput = (value: string, maxLength: number = 1000): string => {
+    if (!value) return value;
+    // Remove null bytes and control characters (except newlines and tabs for description)
+    // eslint-disable-next-line no-control-regex
+    const sanitized = value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+    return sanitized.trim().slice(0, maxLength);
+};
+
 interface IncidentCreationModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -74,17 +86,32 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
             return;
         }
 
+        // Basic Address Validation: Must start with a number (street number)
+        const addressRegex = /^\d+\s+.+/;
+        if (!addressRegex.test(address.trim())) {
+            setError("L'adresse est invalide (format attendu: 'Numéro Nom de la rue').");
+            return;
+        }
+
         setIsLoading(true);
 
         try {
+            // Sanitize inputs before submission
+            const sanitizedDescription = sanitizeInput(description, 2000);
+            const sanitizedAddress = sanitizeInput(address, 255) || "Adresse non précisée";
+
             await onSubmit({
                 id_type_incident: selectedType,
-                description: description,
-                adresse_sinistre: address || "Adresse non précisée",
+                description: sanitizedDescription,
+                adresse_sinistre: sanitizedAddress,
                 latitude: coords?.lat || 45.7640,
                 longitude: coords?.lon || 4.8357,
                 statut: "En attente",
-                heure_appel: new Date().toISOString()
+                heure_appel: (() => {
+                    const date = new Date();
+                    date.setHours(date.getHours() + 1);
+                    return date.toISOString();
+                })()
             });
             // Reset form
             setSelectedType(null);
@@ -181,6 +208,7 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Détails de l'incident (ex: Feu de poubelle propagé à un véhicule...)"
+                                maxLength={2000}
                                 className="w-full h-32 bg-slate-900/50 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all resize-none"
                             />
                         </div>
@@ -198,6 +226,7 @@ export function IncidentCreationModal({ isOpen, onClose, onSubmit }: IncidentCre
                                     onChange={(e) => setAddress(e.target.value)}
                                     onBlur={() => geocodeAddress(address)}
                                     placeholder="Adresse complète (ex: 12 rue de la République Lyon)..."
+                                    maxLength={255}
                                     className="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
                                 />
                             </div>

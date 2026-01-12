@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import Brigade
 from app.models.schemas import BrigadeSchema, BrigadeCreate, BrigadeUpdate
+from app.auth import get_current_user, RoleChecker
 from typing import List
 from app.auth import get_current_user
 
@@ -12,11 +13,12 @@ Donc toutes les routes définies ici commenceront par /api/brigades
 tags=["brigades"] → catégoriser ces routes sous le tag "brigades" pour la documentation automatique Swagger
 La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
 """
-
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/brigades",
     tags=["brigades"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 @router.get("", response_model=list[BrigadeSchema])
@@ -41,7 +43,7 @@ def get_brigade(brigade_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Brigade non trouvée")
     return brigade
 
-@router.post("", response_model=BrigadeSchema, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=BrigadeSchema, status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_brigade(brigade_in: BrigadeCreate, db: Session = Depends(get_db)):
     new_brigade = Brigade(**brigade_in.model_dump())
     db.add(new_brigade)
@@ -49,7 +51,7 @@ def create_brigade(brigade_in: BrigadeCreate, db: Session = Depends(get_db)):
     db.refresh(new_brigade)
     return new_brigade
 
-@router.put("/{brigade_id}", response_model=BrigadeSchema)
+@router.put("/{brigade_id}", response_model=BrigadeSchema, dependencies=[write_access])
 def update_brigade(brigade_id: int, brigade_in: BrigadeUpdate, db: Session = Depends(get_db)):
     brigade = db.query(Brigade).filter(Brigade.id_brigade == brigade_id).first()
     if not brigade:
@@ -63,7 +65,7 @@ def update_brigade(brigade_id: int, brigade_in: BrigadeUpdate, db: Session = Dep
     db.refresh(brigade)
     return brigade
 
-@router.delete("/{brigade_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{brigade_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
 def delete_brigade(brigade_id: int, db: Session = Depends(get_db)):
     brigade = db.query(Brigade).filter(Brigade.id_brigade == brigade_id).first()
     if not brigade:

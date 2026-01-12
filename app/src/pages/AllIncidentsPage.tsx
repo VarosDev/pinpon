@@ -44,7 +44,7 @@ export function AllIncidentsPage() {
                 api.fetchNewAlerts(keycloak.token),
                 api.fetchOngoingAlerts(keycloak.token)
             ]);
-            setAvailableVehiclesCount(vehicles.length)
+            setAvailableVehiclesCount(vehicles.filter((v: any) => v.statut === 'Disponible').length)
             setNewAlertsCount(newAlerts.length)
             setOngoingIncidentsCount(ongoing.length)
         } catch (error) {
@@ -73,6 +73,46 @@ export function AllIncidentsPage() {
             fetchIncidents();
             fetchStats();
         }
+    }, [keycloak.authenticated]);
+
+    // WebSocket Connection
+    useEffect(() => {
+        if (!keycloak.authenticated) return;
+
+        let ws: WebSocket;
+        let reconnectTimeout: ReturnType<typeof setTimeout>;
+
+        const connect = () => {
+            ws = new WebSocket("ws://localhost:8000/ws");
+
+            ws.onopen = () => {
+                console.log("AllIncidentsPage: Connecté au serveur WebSocket");
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const message = JSON.parse(event.data);
+                    if (message.type === "UPDATE_INCIDENTS") {
+                        fetchIncidents();
+                        fetchStats();
+                    }
+                } catch (e) {
+                    console.error("Erreur de traitement du message WS:", e);
+                }
+            };
+
+            ws.onclose = () => {
+                console.log("AllIncidentsPage: Déconnecté, reconnexion...");
+                reconnectTimeout = setTimeout(connect, 3000);
+            };
+        };
+
+        connect();
+
+        return () => {
+            if (ws) ws.close();
+            if (reconnectTimeout) clearTimeout(reconnectTimeout);
+        };
     }, [keycloak.authenticated]);
 
     if (!initialized) return null; // Or loader

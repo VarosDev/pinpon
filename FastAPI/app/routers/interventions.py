@@ -2,6 +2,7 @@
 Module pour la gestion des interventions.
 Contient les routes API pour créer, lire, mettre à jour et supprimer des interventions.
 """
+import logging
 from datetime import datetime
 from typing import List
 
@@ -11,14 +12,20 @@ from sqlalchemy import text
 from pydantic import BaseModel
 
 from app.database import get_db
-from app.auth import get_current_user
+from app.auth import get_current_user, RoleChecker
 from app.models.orm_models import Intervention
 from app.models.schemas import InterventionSchema, InterventionUpdate
 
+from fastapi import BackgroundTasks
+from app.websocket_manager import manager
+
+logger = logging.getLogger(__name__)
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/interventions",
     tags=["interventions"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 class InterventionCreate(BaseModel):
@@ -32,8 +39,10 @@ class InterventionCreate(BaseModel):
     score: float
     distance_km: float
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-def create_intervention(data: InterventionCreate, db: Session = Depends(get_db)):
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[write_access])
+def create_intervention(data: InterventionCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Crée une intervention depuis le Decision Engine:
     1. Crée l'enregistrement Intervention
@@ -88,8 +97,23 @@ def create_intervention(data: InterventionCreate, db: Session = Depends(get_db))
                 {"id": vehicule_id}
             )
 
+        # Mettre à jour le statut de l'incident de "En attente" à "En cours"
+        # Une fois les véhicules assignés, l'incident passe en statut "En cours"
+        update_result = db.execute(
+            text("UPDATE Incident SET statut = 'En cours' WHERE id_incident = :id"),
+            {"id": data.id_incident}
+        )
+        logger.info(f"Incident {data.id_incident} status updated to 'En cours' (rows affected: {update_result.rowcount})")
+
         # Commit de toutes les modifications
         db.commit()
+
+        logger.info(f"Intervention {id_intervention} created successfully for incident {data.id_incident}")
+
+        # Broadcast updates
+        background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
+        background_tasks.add_task(manager.broadcast, {"type": "UPDATE_VEHICLES"})
+
 
         return {
             "id_intervention": id_intervention,
@@ -138,10 +162,11 @@ def get_intervention(intervention_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Intervention non trouvée")
     return intervention
 
-@router.put("/{intervention_id}", response_model=InterventionSchema)
+@router.put("/{intervention_id}", response_model=InterventionSchema, dependencies=[write_access])
 def update_intervention(
     intervention_id: int,
     intervention_in: InterventionUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     """
@@ -159,10 +184,13 @@ def update_intervention(
 
     db.commit()
     db.refresh(intervention)
+    
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
     return intervention
 
-@router.delete("/{intervention_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_intervention(intervention_id: int, db: Session = Depends(get_db)):
+
+@router.delete("/{intervention_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
+def delete_intervention(intervention_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Supprime une intervention.
     """
@@ -174,3 +202,5 @@ def delete_intervention(intervention_id: int, db: Session = Depends(get_db)):
 
     db.delete(intervention)
     db.commit()
+    
+    background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})

@@ -42,10 +42,11 @@ interface Caserne {
 interface Vehicle {
     id_vehicule: number;
     immatriculation: string;
-    latitude: number;
-    longitude: number;
+    latitude?: number;
+    longitude?: number;
     statut: string;
     id_type_engin?: number;
+    statut_intervention?: string;
 }
 
 // Controller component to handle map animations
@@ -68,6 +69,20 @@ function MapController({ center, zoom }: { center: [number, number]; zoom: numbe
 
 export function Map({ incidents, casernes, vehicules, selectedIncident, selectedVehicle }: MapProps) {
     const lyonPosition: [number, number] = [45.764043, 4.835659]; // Lyon center
+    const defaultPosition = lyonPosition;
+
+    // Use a custom icon for vehicles (using CSS filter to change color or just a different marker)
+    // For now, let's use the default marker but maybe we can add a popup distinction.
+
+    // Create a red icon for vehicles to distinguish from incidents (which are blue by default)
+    const vehicleIcon = new L.Icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/markers/marker-icon-2x-red.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
 
     // --- Icons Setup ---
     const createIcon = (url: string) => new L.Icon({
@@ -111,10 +126,10 @@ export function Map({ incidents, casernes, vehicules, selectedIncident, selected
     return (
         <div className="h-full w-full overflow-hidden rounded-3xl border border-slate-700/50 shadow-2xl relative z-0">
             <MapContainer
-                center={lyonPosition}
+                center={defaultPosition}
                 zoom={13}
                 scrollWheelZoom={true}
-                className="h-full w-full bg-[#1e293b]" // Slate 800 background fallback
+                className="h-full w-full bg-[#1e293b]"
             >
                 <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -137,7 +152,7 @@ export function Map({ incidents, casernes, vehicules, selectedIncident, selected
 
                 <MarkerClusterGroup>
                     {incidents && incidents.map((incident) => (
-                        incident.latitude && incident.longitude ? (
+                        incident.latitude && incident.longitude && incident.statut !== 'Terminé' ? (
                             <Marker
                                 key={`inc-${incident.id_incident}`}
                                 position={[incident.latitude, incident.longitude]}
@@ -182,7 +197,9 @@ export function Map({ incidents, casernes, vehicules, selectedIncident, selected
                                     <div className="p-1">
                                         <span className="font-bold block text-sm text-green-600">Véhicule #{vehicule.id_vehicule}</span>
                                         <p className="text-xs m-0 font-bold">{vehicule.immatriculation}</p>
-                                        <p className="text-xs text-gray-500">{vehicule.statut}</p>
+                                        <p className="text-xs text-gray-500">
+                                            {vehicule.statut === 'Disponible' ? 'Disponible' : (vehicule.statut_intervention || vehicule.statut)}
+                                        </p>
                                     </div>
                                 </Popup>
                             </Marker>

@@ -1,12 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import inventory, casernes, vehicules, brigades, interventions, incidents, vehicule_interventions
 from app.broker.rabbitmq import publish_to_rabbitmq
-from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM, get_current_user
+from app.auth import KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM, get_current_user, RoleChecker
 import os
 from app.websocket_manager import manager
 from fastapi import WebSocket
+from app.services.db_watcher import watcher
+import asyncio
 
 app = FastAPI(
     swagger_ui_init_oauth={
@@ -24,6 +26,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 app.include_router(inventory.router) 
 # permet d'inclure les routes du module inventory.py dans l'application FastAPI
@@ -55,3 +58,16 @@ def root():
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return FileResponse("app/static/favicon.ico")
+
+@app.on_event("startup")
+async def startup_event():
+    asyncio.create_task(watcher.start_watcher_loop())
+
+@app.on_event("shutdown")
+def shutdown_event():
+    watcher.stop()
+
+
+@app.get("/secu-test/", dependencies=[Depends(RoleChecker(["api:write"]))])
+def secu_test():
+    return {"message": "Acces autorisé !"}

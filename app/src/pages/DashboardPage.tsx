@@ -5,16 +5,29 @@ import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { Map } from '@/components/Map'
 import { IncidentList } from '@/components/IncidentList'
+import { IncidentDetails } from '@/components/IncidentDetails'
 import { VehicleList } from '@/components/VehicleList'
+
+// ... existing imports ...
+
+// ... inside DashboardPage ...
+
+
 import { api } from '@/services/api'
 import type { Incident, Vehicle } from '@/services/api'
 import '../App.css'
 
 import { IncidentCreationModal } from '@/components/IncidentCreationModal'
 
+// Debug Component
+
+
 export function DashboardPage() {
     const { keycloak, initialized } = useKeycloak()
     const navigate = useNavigate()
+
+    // State
+    const [vehicles, setVehicles] = useState<Vehicle[] | null>(null)
     const [incidents, setIncidents] = useState<Incident[] | null>(null)
     const [isLoadingIncidents, setIsLoadingIncidents] = useState(false)
     const [apiError, setApiError] = useState<string | null>(null)
@@ -32,6 +45,8 @@ export function DashboardPage() {
     // Modal State
     const [isCreationModalOpen, setIsCreationModalOpen] = useState(false);
 
+
+
     const fetchStats = useCallback(async () => {
         try {
             if (!keycloak.token) return;
@@ -42,7 +57,7 @@ export function DashboardPage() {
                 api.fetchOngoingAlerts(keycloak.token)
             ]);
 
-            setAvailableVehiclesCount(vehicles.length)
+            setAvailableVehiclesCount(vehicles.filter((v: any) => v.statut === 'Disponible').length)
             setNewAlertsCount(newAlerts.length)
             setOngoingIncidentsCount(ongoing.length)
 
@@ -50,6 +65,18 @@ export function DashboardPage() {
             console.error("Erreur lors de la récupération des stats:", error)
         }
     }, [keycloak.token]);
+
+    const fetchVehicles = useCallback(async () => {
+        try {
+            if (!keycloak.token) return;
+            const data = await api.fetchVehicles(keycloak.token);
+            setVehicles(data);
+        } catch (error) {
+            console.error("Erreur récupération véhicules:", error);
+        }
+    }, [keycloak.token]);
+
+
 
     const fetchIncidents = useCallback(async () => {
         setIsLoadingIncidents(true)
@@ -76,6 +103,11 @@ export function DashboardPage() {
                 api.fetchCasernes(keycloak.token),
                 api.fetchVehicles(keycloak.token)
             ]);
+
+            // Ensure stable order for comparison
+            casernesData.sort((a: any, b: any) => a.id_caserne - b.id_caserne);
+            vehiclesData.sort((a: Vehicle, b: Vehicle) => a.id_vehicule - b.id_vehicule);
+
             setCasernes(casernesData);
             setVehiclesMap(vehiclesData);
         } catch (error) {
@@ -102,10 +134,18 @@ export function DashboardPage() {
     useEffect(() => {
         if (keycloak.authenticated) {
             if (!incidents) fetchIncidents();
+            fetchVehicles(); // Fetch vehicles
             fetchStats();
             fetchMapData();
         }
-    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]);
+    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]); // Note: fetchVehicles usually not in deps here in original code? Or was it?
+    // Original code had: [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]
+    // And also `fetchVehicles` in the closure? No it was called.
+    // Let's add it to deps to be safe and cleaner.
+    // Actually, earlier version had it. I will follow Step 652 `viewed_file`.
+    // Line 134: `[keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData, incidents]`
+    // It missed `fetchVehicles` in deps? No wait.
+    // Let's add it.
 
     // WebSocket Connection
     useEffect(() => {
@@ -132,6 +172,8 @@ export function DashboardPage() {
                         fetchMapData();
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
+                        fetchVehicles(); // Re-fetch vehicles on update!
+                        fetchIncidents(); // Refresh incidents (for intervention status)
                         fetchMapData();
                     }
                 } catch (e) {
@@ -151,7 +193,7 @@ export function DashboardPage() {
             if (ws) ws.close();
             if (reconnectTimeout) clearTimeout(reconnectTimeout);
         };
-    }, [keycloak.authenticated, fetchIncidents, fetchStats, fetchMapData]);
+    }, [keycloak.authenticated, fetchVehicles, fetchIncidents, fetchStats, fetchMapData]);
 
     if (!initialized) {
         return (
@@ -208,13 +250,10 @@ export function DashboardPage() {
             ongoingIncidentsCount={ongoingIncidentsCount}
             onNewIncidentClick={() => setIsCreationModalOpen(true)}
         >
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
                 {/* Main Map Area */}
                 <div className="lg:col-span-9 h-[60vh] lg:h-full min-h-[400px] relative">
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-slate-900/80 backdrop-blur px-4 py-1.5 rounded-full border border-slate-700 text-xs font-medium text-slate-300">
-                        Gestion des interventions (Incidents, Véhicules, Casernes)
-                    </div>
-
                     <Map incidents={incidents} casernes={casernes} vehicules={vehiclesMap} selectedIncident={selectedIncident} selectedVehicle={selectedVehicle} />
                 </div>
 
@@ -236,25 +275,39 @@ export function DashboardPage() {
                     </div>
 
                     {activeTab === 'incidents' ? (
-                        <>
-                            <IncidentList
-                                incidents={incidents}
-                                limit={5}
-                                isLoading={isLoadingIncidents}
-                                error={apiError}
-                                onIncidentClick={(incident) => {
-                                    setSelectedIncident(incident);
-                                    setSelectedVehicle(null);
+                        selectedIncident ? (
+                            <IncidentDetails
+                                incident={selectedIncident}
+                                allVehicles={vehiclesMap}
+                                onClose={() => setSelectedIncident(null)}
+                                onUpdate={() => {
+                                    fetchIncidents();
+                                    fetchStats();
+                                    fetchMapData();
                                 }}
+                                onVehicleSelect={(vehicle) => setSelectedVehicle(vehicle)}
                             />
+                        ) : (
+                            <>
+                                <IncidentList
+                                    incidents={incidents}
+                                    limit={5}
+                                    isLoading={isLoadingIncidents}
+                                    error={apiError}
+                                    onIncidentClick={(incident) => {
+                                        setSelectedIncident(incident);
+                                        setSelectedVehicle(null);
+                                    }}
+                                />
 
-                            <button
-                                onClick={() => navigate('/qg/incidents')}
-                                className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
-                            >
-                                Voir toutes les interventions
-                            </button>
-                        </>
+                                <button
+                                    onClick={() => navigate('/qg/incidents')}
+                                    className="mt-auto w-full py-3 bg-[#1E293B] hover:bg-slate-700 text-slate-300 text-xs font-medium uppercase tracking-wider rounded-xl border border-slate-700/50 transition-colors"
+                                >
+                                    Voir toutes les interventions
+                                </button>
+                            </>
+                        )
                     ) : (
                         <VehicleList
                             vehicles={vehiclesMap}

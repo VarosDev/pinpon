@@ -10,7 +10,7 @@ env_path = Path(__file__).resolve().parent.parent / ".env"
 
 load_dotenv(dotenv_path=env_path)
 
-SERIALPORT                      = "COM4"   #Déclaration du périphérique USB (MicroBit)
+SERIALPORT                      = os.getenv("SERIAL_PORT", "COM4")   #Déclaration du périphérique USB (MicroBit)
 BAUDRATE                        = 115200
 API_URL                         = os.getenv("API_GPS")
 ACCESS_TOKEN                    = None
@@ -27,11 +27,23 @@ USERNAME_KEYCLOAK = os.getenv("KEYCLOAK_PYTHON_USER")
 
 PASSWORD = os.getenv("KEYCLOAK_PYTHON_PASSWORD")
 
+# --- HTTP SESSION ---
+session = requests.Session()
 
 # --- UART ---
 ser = serial.Serial()
 
+# --- BATCH CONFIG ---
+GPS_BATCH = []
+BATCH_SIZE = 10          # nombre de points par requête
+BATCH_INTERVAL = 0.5     # secondes
+last_batch_send = time.time()
+
+
 def initUART():
+    """
+    Initialise la liaison série avec les paramètres définis
+    """
     ser.port = SERIALPORT
     ser.baudrate = BAUDRATE
     ser.bytesize = serial.EIGHTBITS
@@ -49,10 +61,20 @@ def initUART():
         exit()
 
 def sendUARTMessage(msg):
+    """Envoie un message sur la liaison série
+
+    Args:
+        msg (string): message à envoyer
+    """
     ser.write((msg + "\n").encode())
     print("UART envoyé:", msg)
 
 def get_keycloak_token():
+    """Récupère un token d'accès depuis Keycloak pour l'envoi des coordonées GPS
+
+    Returns:
+        string : Token d'accès
+    """
     global ACCESS_TOKEN
 
     token_url = f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/token"
@@ -65,7 +87,7 @@ def get_keycloak_token():
         "client_secret": CLIENT_SECRET
     }
 
-    response = requests.post(token_url, data=data, verify=False)
+    response = session.post(token_url, data=data, verify=False)
     response.raise_for_status()
 
     ACCESS_TOKEN = response.json()["access_token"]
@@ -73,17 +95,15 @@ def get_keycloak_token():
 
     return ACCESS_TOKEN
     
-def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
+def send_batch_to_api(api_url, gps_list, timeout=5):
+    """Envoie un batch de positions GPS à l'API"""
     global ACCESS_TOKEN
+
+    if not gps_list:
+        return True
 
     if ACCESS_TOKEN is None:
         ACCESS_TOKEN = get_keycloak_token()
-
-    payload = [{
-        "id_vehicule": id_vehicule,
-        "latitude": latitude,
-        "longitude": longitude   
-    }]
 
     headers = {
         "Content-Type": "application/json",
@@ -91,9 +111,9 @@ def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
     }
 
     try:
-        response = requests.post(
+        response = session.post(
             api_url,
-            json=payload,
+            json=gps_list,
             headers=headers,
             timeout=timeout
         )
@@ -103,19 +123,19 @@ def send_to_api(api_url, id_vehicule, latitude, longitude, timeout=5):
             ACCESS_TOKEN = get_keycloak_token()
             headers["Authorization"] = f"Bearer {ACCESS_TOKEN}"
 
-            response = requests.post(
+            response = session.post(
                 api_url,
-                json=payload,
+                json=gps_list,
                 headers=headers,
                 timeout=timeout
             )
 
         response.raise_for_status()
-        print("Données envoyées :", payload)
+        print(f"Batch envoyé ({len(gps_list)} positions)")
         return True
 
     except requests.exceptions.RequestException as e:
-        print("Erreur API :", e)
+        print("Erreur API batch :", e)
         return False
     
 def parse_gps_line(line: str):
@@ -130,7 +150,9 @@ def parse_gps_line(line: str):
 
         id_vehicule = int(parts[0].strip())
         latitude = float(parts[1])
-        longitude = float(parts[2])
+        # Nettoyage des caractères parasites potentiels (*, #, etc.) venant du Micro:bit
+        raw_lon = parts[2].replace('*', '').replace('#', '').strip()
+        longitude = float(raw_lon)
 
         print(f"Analyse GPS: id_vehicule={id_vehicule}, lat={latitude}, long={longitude}")
         
@@ -141,11 +163,13 @@ def parse_gps_line(line: str):
         }
 
     except ValueError as e:
-        print(f"Ligne GPS invalide: {line} ({e})")
+        print(f"Ligne GPS invalide: {line} -> Erreur: {e}")
         return None
 
 
 def input_thread(): # pour le débug
+    """Fonction pour envoyer un message en série pour debug
+    """
     while True:
         msg = input("> ")   # prompt visible
         sendUARTMessage(msg)
@@ -171,9 +195,18 @@ if __name__ == '__main__':
                         continue
                     
                     print("Reçu via UART:", line)
+                    
                     gps_data = parse_gps_line(line)
+                    
                     if gps_data:
-                        send_to_api(API_URL, gps_data["id_vehicule"], gps_data["latitude"], gps_data["longitude"])
+                        GPS_BATCH.append(gps_data)
+
+                        now = time.time()
+                        if (len(GPS_BATCH) >= BATCH_SIZE or (now - last_batch_send) >= BATCH_INTERVAL):
+                            send_batch_to_api(API_URL, GPS_BATCH)
+                            GPS_BATCH.clear()
+                            last_batch_send = now
+
                         
                     # Debug print
                     #if line:
