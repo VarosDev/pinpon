@@ -3,12 +3,18 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.orm_models import VehiculeIntervention
 from app.models.schemas import VehiculeInterventionSchema, VehiculeInterventionCreate
-from app.auth import get_current_user
+from app.auth import get_current_user, RoleChecker
 
+from fastapi import BackgroundTasks
+from app.websocket_manager import manager
+from sqlalchemy import text
+
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
 router = APIRouter(
     prefix="/api/vehicule-interventions",
     tags=["vehicule-interventions"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 @router.get("", response_model=list[VehiculeInterventionSchema])
@@ -26,11 +32,10 @@ def get_vehicule_interventions(
         
     return query.all()
 
-from fastapi import BackgroundTasks
-from app.websocket_manager import manager
-from sqlalchemy import text
 
-@router.post("", response_model=VehiculeInterventionSchema, status_code=status.HTTP_201_CREATED)
+
+
+@router.post("", response_model=VehiculeInterventionSchema, status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_vehicule_intervention(link_in: VehiculeInterventionCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     # Vérifier doublons
     existing = db.query(VehiculeIntervention).filter(
@@ -58,8 +63,13 @@ def create_vehicule_intervention(link_in: VehiculeInterventionCreate, background
     
     return new_link
 
+<<<<<<< HEAD
 @router.delete("/{id_vehicule}/{id_intervention}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_vehicule_intervention(id_vehicule: int, id_intervention: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+=======
+@router.delete("/{id_vehicule}/{id_intervention}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
+def delete_vehicule_intervention(id_vehicule: int, id_intervention: int, db: Session = Depends(get_db)):
+>>>>>>> feature/droits-acces-api-keycloak
     link = db.query(VehiculeIntervention).filter(
         VehiculeIntervention.id_vehicule == id_vehicule,
         VehiculeIntervention.id_intervention == id_intervention

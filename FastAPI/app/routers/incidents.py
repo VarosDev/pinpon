@@ -13,10 +13,15 @@ Donc toutes les routes définies ici commenceront par /api/incidents
 tags=["incidents"] → catégoriser ces routes sous le tag "incidents" pour la documentation automatique Swagger
 La variable router sera ensuite incluse dans l'application principale FastAPI dans main.py
 """
+
+read_access = Depends(RoleChecker(["api:read", "api:write"]))
+write_access = Depends(RoleChecker(["api:write"]))
+# admin_access = Depends(RoleChecker(["admin"]))
+
 router = APIRouter(
     prefix="/api/incidents",
     tags=["incidents"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(get_current_user), read_access]
 )
 
 """
@@ -74,7 +79,7 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Incident non trouvé")
     return incident
 
-@router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED, dependencies=[Depends(RoleChecker(["api:write", "admin"]))])
+@router.post("", response_model=IncidentSchema, status_code=status.HTTP_201_CREATED, dependencies=[write_access])
 def create_incident(incident_in: IncidentCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     new_incident = Incident(**incident_in.model_dump())
     db.add(new_incident)
@@ -106,7 +111,7 @@ def create_incident(incident_in: IncidentCreate, background_tasks: BackgroundTas
     return new_incident
 
 
-@router.put("/{incident_id}", response_model=IncidentSchema)
+@router.put("/{incident_id}", response_model=IncidentSchema, dependencies=[write_access])
 def update_incident(incident_id: int, incident_in: IncidentUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
@@ -123,7 +128,7 @@ def update_incident(incident_id: int, incident_in: IncidentUpdate, background_ta
     background_tasks.add_task(manager.broadcast, {"type": "UPDATE_INCIDENTS"})
     return incident
 
-@router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[write_access])
 def delete_incident(incident_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     incident = db.query(Incident).filter(Incident.id_incident == incident_id).first()
     if not incident:
