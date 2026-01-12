@@ -78,8 +78,9 @@ export function DashboardPage() {
 
 
 
-    const fetchIncidents = useCallback(async () => {
-        setIsLoadingIncidents(true)
+    const fetchIncidents = useCallback(async (silent = false) => {
+        console.log(`DEBUG: fetchIncidents called. silent=${silent}`);
+        if (!silent) setIsLoadingIncidents(true)
         setApiError(null)
         try {
             if (!keycloak.token) return;
@@ -92,7 +93,7 @@ export function DashboardPage() {
             setApiError((error as Error).message || "Une erreur est survenue")
             setIncidents(null)
         } finally {
-            setIsLoadingIncidents(false)
+            if (!silent) setIsLoadingIncidents(false)
         }
     }, [keycloak.token]);
 
@@ -164,16 +165,16 @@ export function DashboardPage() {
             ws.onmessage = (event) => {
                 try {
                     const message = JSON.parse(event.data);
-                    console.log("Message WebSocket reçu:", message);
+                    // console.log("Message WebSocket reçu:", message);
 
                     if (message.type === "UPDATE_INCIDENTS") {
-                        fetchIncidents();
+                        fetchIncidents(true); // Silent refresh
                         fetchStats();
                         fetchMapData();
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
                         fetchVehicles(); // Re-fetch vehicles on update!
-                        fetchIncidents(); // Refresh incidents (for intervention status)
+                        fetchIncidents(true); // Silent refresh
                         fetchMapData();
                     }
                 } catch (e) {
