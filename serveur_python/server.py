@@ -3,6 +3,7 @@ import serial #py -m pip install pyserial
 import threading
 import requests
 import os
+import re
 from dotenv import load_dotenv
 from pathlib import Path
 
@@ -145,14 +146,18 @@ def parse_gps_line(line: str):
     """
     try:
         parts = line.split(";")
-        if len(parts) != 3:
-            raise ValueError("Format incorrect")
+        if len(parts) < 3:
+            raise ValueError(f"Format incorrect: {len(parts)} parties trouvées, minimun 3 attendues")
 
         id_vehicule = int(parts[0].strip())
         latitude = float(parts[1])
-        # Nettoyage des caractères parasites potentiels (*, #, etc.) venant du Micro:bit
-        raw_lon = parts[2].replace('*', '').replace('#', '').strip()
-        longitude = float(raw_lon)
+        # Extraction robuste via Regex pour trouver le premier nombre décimal valide
+        # Cela ignore tout le bruit (*, #, +, etc.) autour
+        match = re.search(r"-?\d+(?:\.\d+)?", parts[2])
+        if not match:
+             raise ValueError(f"Longitude illisible: {parts[2]}")
+        
+        longitude = float(match.group())
 
         print(f"Analyse GPS: id_vehicule={id_vehicule}, lat={latitude}, long={longitude}")
         
