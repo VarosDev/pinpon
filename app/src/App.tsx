@@ -7,6 +7,10 @@ import { TerrainSelectionPage } from './pages/TerrainSelectionPage'
 import { TerrainDashboardPage } from './pages/TerrainDashboardPage'
 import { HomePage } from './pages/HomePage'
 import './App.css'
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminVehiclesPage } from './pages/admin/AdminVehiclesPage'
+import { AdminCasernesPage } from './pages/admin/AdminCasernesPage'
+import { AdminBrigadesPage } from './pages/admin/AdminBrigadesPage'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { PrivateRoute } from './components/PrivateRoute'
 import { UnauthorizedPage } from './pages/UnauthorizedPage'
@@ -74,6 +78,12 @@ function App() {
           <Route path="/qg" element={<DashboardPage />} />
           <Route path="/qg/incidents" element={<AllIncidentsPage />} />
           <Route path="/qg/stats" element={<StatisticsPage />} />
+
+          {/* Admin Routes */}
+          <Route path="/qg/admin" element={<AdminDashboardPage />} />
+          <Route path="/qg/admin/vehicules" element={<AdminVehiclesPage />} />
+          <Route path="/qg/admin/casernes" element={<AdminCasernesPage />} />
+          <Route path="/qg/admin/brigades" element={<AdminBrigadesPage />} />
         </Route>
 
         {/* Terrain Routes - Protected by 'acces_terrain' */}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LogOut, Flame, Plus, Search, User } from "lucide-react";
+import { LogOut, Flame, Plus, Search, User, LayoutDashboard } from "lucide-react";
 import { useKeycloak } from "@react-keycloak/web";
 import { useNavigate } from "react-router-dom";
 
@@ -62,6 +62,13 @@ export function DashboardLayout({
                 </div>
 
                 <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => navigate('/qg/admin')}
+                        className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium text-slate-300 transition-colors"
+                    >
+                        <LayoutDashboard className="h-4 w-4" />
+                        Admin
+                    </button>
                     <div className="flex items-center gap-3 pl-4 border-l border-slate-700/50">
                         <div
                             className="text-right hidden sm:block cursor-pointer hover:opacity-80 transition-opacity"
