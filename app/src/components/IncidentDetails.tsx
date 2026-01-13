@@ -74,6 +74,8 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles, onVe
         try {
             await api.updateIncident(keycloak.token, incident.id_incident, { statut: newStatus });
             setStatus(newStatus);
+            // If status changed to Terminé, close assignment mode
+            if (newStatus === 'Terminé') setIsAssigning(false);
             onUpdate();
         } catch (error) {
             console.error("Failed to update status", error);
@@ -193,12 +195,14 @@ export function IncidentDetails({ incident, onClose, onUpdate, allVehicles, onVe
                             <Truck size={14} className="text-indigo-400" />
                             Véhicules engagés ({assignedVehicles.length})
                         </h3>
-                        <button
-                            onClick={() => setIsAssigning(!isAssigning)}
-                            className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"
-                        >
-                            <Plus size={12} /> Ajouter
-                        </button>
+                        {status !== 'Terminé' && (
+                            <button
+                                onClick={() => setIsAssigning(!isAssigning)}
+                                className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"
+                            >
+                                <Plus size={12} /> Ajouter
+                            </button>
+                        )}
                     </div>
 
                     {isAssigning && (

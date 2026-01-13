@@ -2,7 +2,37 @@
 
 Bienvenue sur le projet **PinPon**. Ce système complet a pour but de gérer et simuler des interventions d'urgence (pompiers). Il est composé de plusieurs micro-services interconnectés.
 
-## 🏗️ Architecture du Projet
+---
+
+## Informations pour l'évaluation
+
+### Structure des dépôts
+
+| Dépôt | Description | URL |
+|-------|-------------|-----|
+| **pinpon** (ce dépôt) | Dépôt principal - Contient l'ensemble du projet (Backend, Frontend, Simulateur, Decision Engine) | `https://gitlab.com/pinpon-group/pinpon` |
+
+> **Note** : Tout le code source est centralisé dans ce dépôt unique (monorepo).
+
+### Branche à consulter
+
+| Dépôt | Branche principale |
+|-------|-------------------|
+| pinpon | `main` |
+
+> Pour voir les dernières fonctionnalités en cours de développement, vous pouvez aussi consulter la branche `preprod`.
+
+### Localisation de la documentation
+
+| Document | Emplacement |
+|----------|-------------|
+| Documentation technique | Ce fichier README.md |
+| Documentation API (Swagger) | `http://localhost:8000/docs` (après démarrage des services) |
+| Documentation projet (cahier des charges, comptes-rendus, schémas) | Fichiers Teams du groupe PinPon |
+
+---
+
+## Architecture du Projet
 
 Le projet est divisé en 5 composants principaux :
 

@@ -142,20 +142,9 @@ export function IncidentList({ incidents, isLoading, error, onIncidentClick, lim
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-2 text-slate-400 text-xs mb-3">
+                                <div className="flex items-center gap-2 text-slate-400 text-xs">
                                     <MapPin className="h-3 w-3" />
                                     <span className="truncate">{incident.adresse_sinistre}</span>
-                                </div>
-
-                                {/* Timer / Progress Bar Simulation */}
-                                <div className="space-y-1">
-                                    <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                                        <span>Temps restant estimé</span>
-                                        <span className="text-slate-300">--min</span>
-                                    </div>
-                                    <div className="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden">
-                                        <div className="h-full bg-slate-600 rounded-full w-1/3 group-hover:bg-primary transition-colors duration-500"></div>
-                                    </div>
                                 </div>
                             </div>
                         </div>

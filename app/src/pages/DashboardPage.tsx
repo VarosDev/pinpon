@@ -34,6 +34,7 @@ export function DashboardPage() {
     const [availableVehiclesCount, setAvailableVehiclesCount] = useState<number | undefined>(undefined)
     const [newAlertsCount, setNewAlertsCount] = useState<number | undefined>(undefined)
     const [ongoingIncidentsCount, setOngoingIncidentsCount] = useState<number | undefined>(undefined)
+    const [averageResponseTime, setAverageResponseTime] = useState<string | undefined>(undefined)
     const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null)
     const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null)
     const [activeTab, setActiveTab] = useState<'incidents' | 'vehicles'>('incidents')
@@ -51,15 +52,36 @@ export function DashboardPage() {
         try {
             if (!keycloak.token) return;
 
-            const [vehicles, newAlerts, ongoing] = await Promise.all([
+            const [vehicles, newAlerts, ongoing, interventions] = await Promise.all([
                 api.fetchVehicles(keycloak.token),
                 api.fetchNewAlerts(keycloak.token),
-                api.fetchOngoingAlerts(keycloak.token)
+                api.fetchOngoingAlerts(keycloak.token),
+                api.fetchInterventions(keycloak.token)
             ]);
 
             setAvailableVehiclesCount(vehicles.filter((v: any) => v.statut === 'Disponible').length)
             setNewAlertsCount(newAlerts.length)
             setOngoingIncidentsCount(ongoing.length)
+
+            // Average Duration Calculation
+            let avgTime = "--";
+            if (interventions) {
+                const completedInterventions = interventions.filter((i: any) => i.heure_debut && i.heure_fin);
+                if (completedInterventions.length > 0) {
+                    const totalDurationMs = completedInterventions.reduce((acc: number, curr: any) => {
+                        const start = new Date(curr.heure_debut).getTime();
+                        const end = new Date(curr.heure_fin).getTime();
+                        return acc + (end - start);
+                    }, 0);
+                    const avgMs = totalDurationMs / completedInterventions.length;
+                    const minutes = Math.floor(avgMs / 60000);
+                    const seconds = Math.floor((avgMs % 60000) / 1000);
+                    avgTime = `${minutes}m ${seconds}s`;
+                } else {
+                    avgTime = "0m";
+                }
+            }
+            setAverageResponseTime(avgTime);
 
         } catch (error) {
             console.error("Erreur lors de la récupération des stats:", error)
@@ -78,8 +100,9 @@ export function DashboardPage() {
 
 
 
-    const fetchIncidents = useCallback(async () => {
-        setIsLoadingIncidents(true)
+    const fetchIncidents = useCallback(async (silent = false) => {
+        console.log(`DEBUG: fetchIncidents called. silent=${silent}`);
+        if (!silent) setIsLoadingIncidents(true)
         setApiError(null)
         try {
             if (!keycloak.token) return;
@@ -92,7 +115,7 @@ export function DashboardPage() {
             setApiError((error as Error).message || "Une erreur est survenue")
             setIncidents(null)
         } finally {
-            setIsLoadingIncidents(false)
+            if (!silent) setIsLoadingIncidents(false)
         }
     }, [keycloak.token]);
 
@@ -164,16 +187,16 @@ export function DashboardPage() {
             ws.onmessage = (event) => {
                 try {
                     const message = JSON.parse(event.data);
-                    console.log("Message WebSocket reçu:", message);
+                    // console.log("Message WebSocket reçu:", message);
 
                     if (message.type === "UPDATE_INCIDENTS") {
-                        fetchIncidents();
+                        fetchIncidents(true); // Silent refresh
                         fetchStats();
                         fetchMapData();
                     } else if (message.type === "UPDATE_VEHICLES") {
                         fetchStats();
                         fetchVehicles(); // Re-fetch vehicles on update!
-                        fetchIncidents(); // Refresh incidents (for intervention status)
+                        fetchIncidents(true); // Silent refresh
                         fetchMapData();
                     }
                 } catch (e) {
@@ -249,6 +272,7 @@ export function DashboardPage() {
             newAlertsCount={newAlertsCount}
             ongoingIncidentsCount={ongoingIncidentsCount}
             onNewIncidentClick={() => setIsCreationModalOpen(true)}
+            averageResponseTime={averageResponseTime}
         >
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">

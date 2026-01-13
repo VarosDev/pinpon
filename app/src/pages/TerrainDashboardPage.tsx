@@ -42,18 +42,28 @@ export function TerrainDashboardPage() {
 
                 // 2. Resolve active intervention
                 if (assignmentData && assignmentData.length > 0) {
-                    // Fetch ALL active interventions to find which one corresponds to our vehicle
-                    const activeInterventions = await api.fetchInterventions(keycloak.token, 'En cours');
+                    let activeAssignment = null;
 
-                    // Find the intervention that this vehicle is assigned to AND is active
-                    const activeAssignment = activeInterventions.find((ai: any) =>
-                        assignmentData.some((vi: any) => vi.id_intervention === ai.id_intervention)
-                    );
+                    // Iterate through assignments to find one that is active (not Terminé)
+                    for (const assignment of assignmentData) {
+                        try {
+                            const intervention = await api.fetchIntervention(keycloak.token, assignment.id_intervention);
+
+                            // Check if intervention is active (e.g., NOT Terminé and NOT Annulé)
+                            if (intervention && intervention.statut !== 'Terminé' && intervention.statut !== 'Annulé') {
+                                activeAssignment = intervention;
+                                break; // Found the active one
+                            }
+                        } catch (e) {
+                            console.warn(`Failed to fetch intervention ${assignment.id_intervention}`, e);
+                        }
+                    }
 
                     if (activeAssignment) {
                         // Found active intervention, now get the incident
                         setCurrentInterventionId(activeAssignment.id_intervention);
                         const incidents = await api.fetchIncidents(keycloak.token);
+
                         const incident = incidents.find((i: Incident) => i.id_incident === activeAssignment.id_incident);
                         setCurrentIncident(incident || null);
                     } else {
@@ -261,33 +271,20 @@ export function TerrainDashboardPage() {
                                 <div className="flex-1 bg-slate-900/90 backdrop-blur border border-slate-700 p-2 rounded-2xl flex items-center justify-between gap-2 shadow-xl">
                                     <button
                                         onClick={async () => {
-                                            if (!keycloak.token) return;
+                                            if (!keycloak.token || !currentInterventionId) return;
+                                            if (!confirm("Confirmer le retour ? Le véhicule rentrera à la caserne et l'intervention sera clôturée à son arrivée.")) return;
                                             try {
-                                                await api.updateIncident(keycloak.token, currentIncident.id_incident, { statut: "Sur les lieux" });
-                                                // Optimistic update or wait for polling
+                                                // Signal return to simulator
+                                                await api.updateIntervention(keycloak.token, currentInterventionId, { statut: "Retour caserne" });
+                                                // Incident status will be updated by simulator when vehicle arrives
                                             } catch (e) {
                                                 console.error(e);
                                                 alert("Erreur lors de la mise à jour du statut");
                                             }
                                         }}
-                                        className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold text-sm transition-colors"
+                                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition-colors uppercase"
                                     >
-                                        SUR LIEUX
-                                    </button>
-                                    <button
-                                        onClick={async () => {
-                                            if (!keycloak.token) return;
-                                            if (!confirm("Confirmer la fin de l'intervention ?")) return;
-                                            try {
-                                                await api.updateIncident(keycloak.token, currentIncident.id_incident, { statut: "Terminé" });
-                                            } catch (e) {
-                                                console.error(e);
-                                                alert("Erreur lors de la mise à jour du statut");
-                                            }
-                                        }}
-                                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition-colors"
-                                    >
-                                        TERMINÉ
+                                        RETOUR CASERNE
                                     </button>
                                 </div>
 
@@ -315,6 +312,6 @@ export function TerrainDashboardPage() {
                     </div>
                 )}
             </main>
-        </div>
+        </div >
     )
 }

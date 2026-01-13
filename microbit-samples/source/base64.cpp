@@ -2,7 +2,7 @@
 #include <string.h>
 
 static const char b64_table[] =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
 
 size_t base64_encode(const uint8_t* input, size_t input_len, char* output)
 {
