@@ -13,7 +13,7 @@ public class IncidentSimulator {
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     // Permet de planifier les incidents
-    private final LocationService locationService = new LocationService(); 
+    private final LocationService locationService = new LocationService();
     // Permet de générer des localisations réalistes
     private final EventGenerator eventGenerator;
     // Permet de générer des incidents
@@ -33,12 +33,13 @@ public class IncidentSimulator {
         new Thread(() -> {
             this.locationService.initialize();
         }).start();
-        /*Lance une nouvelle tâche en parallèle, dans un nouveau thread, pour exécuter
-        this.locationService.initialize(); sans bloquer le thread principal.
-        Pendant ce temps :
-        - le programme continue son exécution
-        - le constructeur IncidentSimulator ne bloque pas
-        */
+        /*
+         * Lance une nouvelle tâche en parallèle, dans un nouveau thread, pour exécuter
+         * this.locationService.initialize(); sans bloquer le thread principal.
+         * Pendant ce temps :
+         * - le programme continue son exécution
+         * - le constructeur IncidentSimulator ne bloque pas
+         */
         // Initialisation du générateur
         this.eventGenerator = new EventGenerator(this.locationService);
 
@@ -85,27 +86,32 @@ public class IncidentSimulator {
                     return;
                 }
                 /*
-                En Java, la méthode Thread.sleep() sert à suspendre l’exécution d’un thread 
-                pendant un certain temps. Cependant, pendant ce sommeil, le thread peut 
-                recevoir un signal d’interruption (par exemple via thread.interrupt()), 
-                indiquant qu’il doit cesser son attente, thread.interrupt() pose un drapeau 
-                interne sur le thread (interrupted flag = true).. Si le thread est interrompu pendant 
-                les méthodes Thread.sleep(), etc... , il lance l’exception InterruptedException et 
-                réinitialise le drapeau. 
-
-                C’est-à-dire que, techniquement, le thread n’est plus marqué comme 
-                “interrompu”. Les autres morceaux de code qui voudraient vérifier si 
-                le thread a été interrompu (Thread.currentThread().isInterrupted()) 
-                ne sauraient rien.
-
-                Après avoir attrapé l’exception, on remet le drapeau d’interruption 
-                (Thread.currentThread().interrupt();) pour que le thread reste marqué comme interrompu.
-                Ainsi tout le monde est capable de savoir que ce thread est arrêté.
-                
-                Comme il s’agit d’une exception vérifiée, Java oblige à la gérer explicitement. 
-                C’est pourquoi on place toujours Thread.sleep() dans un bloc try/catch : 
-                pour pouvoir traiter correctement l’interruption, restaurer le signal 
-                si nécessaire et arrêter ou adapter le comportement du thread de manière sûre.
+                 * En Java, la méthode Thread.sleep() sert à suspendre l’exécution d’un thread
+                 * pendant un certain temps. Cependant, pendant ce sommeil, le thread peut
+                 * recevoir un signal d’interruption (par exemple via thread.interrupt()),
+                 * indiquant qu’il doit cesser son attente, thread.interrupt() pose un drapeau
+                 * interne sur le thread (interrupted flag = true).. Si le thread est interrompu
+                 * pendant
+                 * les méthodes Thread.sleep(), etc... , il lance l’exception
+                 * InterruptedException et
+                 * réinitialise le drapeau.
+                 * 
+                 * C’est-à-dire que, techniquement, le thread n’est plus marqué comme
+                 * “interrompu”. Les autres morceaux de code qui voudraient vérifier si
+                 * le thread a été interrompu (Thread.currentThread().isInterrupted())
+                 * ne sauraient rien.
+                 * 
+                 * Après avoir attrapé l’exception, on remet le drapeau d’interruption
+                 * (Thread.currentThread().interrupt();) pour que le thread reste marqué comme
+                 * interrompu.
+                 * Ainsi tout le monde est capable de savoir que ce thread est arrêté.
+                 * 
+                 * Comme il s’agit d’une exception vérifiée, Java oblige à la gérer
+                 * explicitement.
+                 * C’est pourquoi on place toujours Thread.sleep() dans un bloc try/catch :
+                 * pour pouvoir traiter correctement l’interruption, restaurer le signal
+                 * si nécessaire et arrêter ou adapter le comportement du thread de manière
+                 * sûre.
                  */
                 retries--;
             }
@@ -127,7 +133,7 @@ public class IncidentSimulator {
         }
 
         try { // Génération et envoi d'un incident
-            // 1. Génération JSON
+              // 1. Génération JSON
             String jsonPayload = eventGenerator.generateIncidentJson();
 
             // 2. Envoi API (ApiClient gère l'auth et le retry)
@@ -139,7 +145,6 @@ public class IncidentSimulator {
                 System.err.println("Erreur lors de l'appel POST: " + e.getMessage());
             }
 
-
         } catch (Exception e) { // Erreur générale
             System.err.println("❌ Erreur IncidentSimulator: " + e.getMessage());
         } finally { // Dans tous les cas, on planifie le suivant
@@ -149,9 +154,9 @@ public class IncidentSimulator {
 
     private void scheduleNext() {
         if (eventGenerator.getIncidentCount() < MAX_INCIDENTS) {
-            // Délai aléatoire entre 10 et 60s
-            int minDelay = 10000;
-            int maxDelay = 60000;
+            // Délai aléatoire entre 2 et 5 minutes
+            int minDelay = 120000;
+            int maxDelay = 60000 * 5;
             int delay = random.nextInt(maxDelay - minDelay + 1) + minDelay;
             System.out.println("⏳ Prochain incident dans " + (delay / 1000) + "s ...");
             scheduler.schedule(this::generateIncident, delay, TimeUnit.MILLISECONDS);
