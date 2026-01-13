@@ -271,21 +271,6 @@ export function TerrainDashboardPage() {
                                 <div className="flex-1 bg-slate-900/90 backdrop-blur border border-slate-700 p-2 rounded-2xl flex items-center justify-between gap-2 shadow-xl">
                                     <button
                                         onClick={async () => {
-                                            if (!keycloak.token) return;
-                                            try {
-                                                await api.updateIncident(keycloak.token, currentIncident.id_incident, { statut: "Sur les lieux" });
-                                                // Optimistic update or wait for polling
-                                            } catch (e) {
-                                                console.error(e);
-                                                alert("Erreur lors de la mise à jour du statut");
-                                            }
-                                        }}
-                                        className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold text-sm transition-colors"
-                                    >
-                                        SUR LIEUX
-                                    </button>
-                                    <button
-                                        onClick={async () => {
                                             if (!keycloak.token || !currentInterventionId) return;
                                             if (!confirm("Confirmer le retour ? Le véhicule rentrera à la caserne et l'intervention sera clôturée à son arrivée.")) return;
                                             try {
