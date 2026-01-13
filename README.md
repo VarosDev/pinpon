@@ -74,8 +74,11 @@ C'est la méthode recommandée pour lancer tout l'environnement.
     ```
 
 2.  **Configurer les variables d'environnement :**
-    *   Assurez-vous que le fichier `.env` est présent à la racine (copiez `.env.example` si nécessaire).
-
+    *   Le fichier `.env` est INDISPENSABLE. Un modèle est fourni : `.env.example`.
+    *   Copiez-le et ajustez les valeurs (ports, credentials) :
+        ```bash
+        cp .env.example .env
+        ```
 3.  **Lancer les services :**
     ```bash
     docker-compose up -d --build
@@ -128,6 +131,43 @@ npm run dev
 npm run lint
 ```
 
+### Simulateur (Java)
+
+Le simulateur est conçu pour s'exécuter localement (hors Docker) afin de pouvoir communiquer avec les périphériques matériels (Micro:bit via port Série/USB).
+
+**Lancement rapide (Windows / PowerShell) :**
+
+Le script `run_local.ps1` automatise tout le processus (téléchargement des dépendances, compilation, et lancement).
+
+```powershell
+cd simulateur
+./run_local.ps1
+```
+
+Vous pouvez également lancer des modules spécifiques via des arguments :
+*   `./run_local.ps1 -v` : Lance uniquement le gestionnaire de **Véhicules**.
+*   `./run_local.ps1 -i` : Lance uniquement le générateur d'**Incidents**.
+*   `./run_local.ps1` (sans argument) : Lance TOUT (Véhicules + Incidents).
+
+> **Note** : Ce script charge automatiquement la configuration depuis le fichier `.env` à la racine du projet. Assurez-vous que le port série (ex: `COM3`) est correctement configuré si vous utilisez un Micro:bit.
+
+
+### Micro:bit (Code Embarqué)
+
+Le code C++ pour le Micro:bit se trouve dans le dossier `microbit-samples/source`.
+Il implémente la communication série chiffrée avec le simulateur.
+
+*   **Fichiers clés** : `main.cpp`, `crypto.cpp`
+*   **Compilation** : Utilise l'environnement `yotta` (standard Micro:bit v1) ou compatible.
+*   **Flash** : Copiez le fichier `.hex` généré sur le lecteur du Micro:bit.
+
+### Tests API (Postman)
+
+Une collection Postman complète est disponible pour tester les API manuellement.
+
+*   **Emplacement** : `postman/Pinpon_API.postman_collection.json`
+*   **Utilisation** : Importez ce fichier dans Postman pour accéder aux requêtes pré-configurées (Auth, Incidents, Véhicules...).
+
 ## ⚙️ CI/CD (GitLab CI)
 
 Le projet dispose d'un pipeline d'intégration continue configuré dans `.gitlab-ci.yml`.
@@ -140,6 +180,8 @@ Le projet dispose d'un pipeline d'intégration continue configuré dans `.gitlab
 
 2.  **package** :
     *   Construction des images Docker pour tous les services (Front, Back, Simu, Decision).
+
+
 
 ---
 *Ce projet a été développé dans le cadre du projet PinPon.*

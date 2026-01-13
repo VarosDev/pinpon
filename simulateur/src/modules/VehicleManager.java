@@ -73,7 +73,8 @@ public class VehicleManager {
         }
     }
 
-    private void updateVehicle(Connection conn, int id, int idIntervention, double incidentLat, double incidentLon, String interventionStatut) {
+    private void updateVehicle(Connection conn, int id, int idIntervention, double incidentLat, double incidentLon,
+            String interventionStatut) {
         VehicleState state = vehicles.get(id);
 
         if (state == null) {
@@ -144,16 +145,16 @@ public class VehicleManager {
                 long timeOnSite = System.currentTimeMillis() - state.arrivalTime;
                 boolean shouldReturn = false;
 
-                // Condition 1: Timeout 15 minutes (900000 ms)
-                if (timeOnSite >= 900000) { 
+                // Condition 1: Timeout 2 minutes (900000 ms)
+                if (timeOnSite >= 120000) {
                     System.out.println("[VEHICLE] ID:" + id + " - Timeout 15min. Retour caserne...");
                     shouldReturn = true;
                 }
-                
+
                 // Condition 2: Signal manuel "Retour caserne"
                 if ("Retour caserne".equalsIgnoreCase(interventionStatut)) {
-                     System.out.println("[VEHICLE] ID:" + id + " - Ordre de retour reçu. Retour caserne...");
-                     shouldReturn = true;
+                    System.out.println("[VEHICLE] ID:" + id + " - Ordre de retour reçu. Retour caserne...");
+                    shouldReturn = true;
                 }
 
                 if (shouldReturn) {
